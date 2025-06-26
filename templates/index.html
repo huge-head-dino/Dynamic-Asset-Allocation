@@ -1,37 +1,80 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <title>퀀트 분석 시스템</title>
-    <style>
-        body { font-family: sans-serif; margin: 2em; }
-        .form-group { margin-bottom: 1em; }
-        label { display: block; margin-bottom: 5px; }
-        input { font-size: 1.2em; padding: 5px; }
-        button { font-size: 1.2em; padding: 5px 10px; margin-top: 1em; }
-    </style>
-</head>
-<body>
-    <h1>퀀트 분석 실행</h1>
-    <p><a href="/compare">과거 결과 비교하기</a></p>
-    <p>분석을 원하는 기준일과 스크리닝할 종목 개수를 입력하세요.</p>
-    <form method="post">
-        <div class="form-group">
-            <label for="base_date">기준일 (YYYYMMDD 형식):</label>
-            <input type="text" id="base_date" name="base_date" placeholder="예: 20250625" required>
-        </div>
-        
-        <div class="form-group">
-            <label for="top_n">가치주 스크리닝 개수 (Top N):</label>
-            <input type="number" id="top_n" name="top_n" value="30" min="10" max="500" required>
-        </div>
+{% extends "base.html" %}
 
-        <div class="form-group">
-            <label for="backtest_n">백테스팅 대상 종목 수 (상위 N개):</label>
-            <input type="number" id="backtest_n" name="backtest_n" value="5" min="1" max="500" required>
-        </div>
+{% block title %}메인 분석{% endblock %}
 
-        <button type="submit">분석 실행</button>
-    </form>
-</body>
-</html>
+{% block content %}
+  <h1>퀀트 분석 실행</h1>
+  {% if error %}
+    <div class="alert alert-danger mt-3" role="alert">
+      {{ error }}
+    </div>
+  {% endif %}
+
+  <p>분석을 원하는 기준일과 스크리닝할 종목 개수, 가중치를 입력하세요.</p>
+  <hr>
+  <form method="post">
+    <div class="row mb-3">
+      <div class="col-md-4">
+        <label for="base_date" class="form-label">기준일 (YYYYMMDD):</label>
+        <input type="text" class="form-control" id="base_date" name="base_date" placeholder="예: 20250626" required="required">
+      </div>
+      <div class="col-md-4">
+        <label for="top_n" class="form-label">가치주 스크리닝 개수:</label>
+        <input type="number" class="form-control" id="top_n" name="top_n" value="30" min="10" max="600" required="required">
+      </div>
+      <div class="col-md-4">
+        <label for="backtest_n" class="form-label">포트폴리오 구성 종목 수(종합 랭킹 기준):</label>
+        <input type="number" class="form-control" id="backtest_n" name="backtest_n" value="5" min="1" max="100" required="required">
+      </div>
+    </div>
+
+    <h5 class="mt-4">가치 지표별 가중치</h5>
+    <p class="text-muted">
+      <small>각 지표의 중요도를 설정합니다. 총합이 100이 되도록 조정하는 것을 권장합니다.</small>
+    </p>
+    <div class="row mb-3">
+      <div class="col-md-3">
+        <label for="weight_per" class="form-label">PER 가중치:</label>
+        <input type="number" class="form-control" id="weight_per" name="weight_per" value="25" min="0" step="1">
+      </div>
+      <div class="col-md-3">
+        <label for="weight_pbr" class="form-label">PBR 가중치:</label>
+        <input type="number" class="form-control" id="weight_pbr" name="weight_pbr" value="25" min="0" step="1">
+      </div>
+      <div class="col-md-3">
+        <label for="weight_roe" class="form-label">ROE 가중치:</label>
+        <input type="number" class="form-control" id="weight_roe" name="weight_roe" value="25" min="0" step="1">
+      </div>
+      <div class="col-md-3">
+        <label for="weight_div" class="form-label">배당수익률 가중치:</label>
+        <input type="number" class="form-control" id="weight_div" name="weight_div" value="25" min="0" step="1">
+      </div>
+    </div>
+
+    <h5 class="mt-4">모멘텀 기간별 가중치</h5>
+    <p class="text-muted">
+      <small>총합이 100이 되도록 조정 권장</small>
+    </p>
+    <div class="row mb-3">
+      <div class="col-md-4">
+        <label for="weight_12m" class="form-label">12개월 수익률:</label>
+        <input type="number" class="form-control" id="weight_12m" name="weight_12m" value="{{ weight_12m or 40 }}" min="0" step="1">
+      </div>
+      <div class="col-md-4">
+        <label for="weight_6m" class="form-label">6개월 수익률:</label>
+        <input type="number" class="form-control" id="weight_6m" name="weight_6m" value="{{ weight_6m or 30 }}" min="0" step="1">
+      </div>
+      <div class="col-md-4">
+        <label for="weight_3m" class="form-label">3개월 수익률:</label>
+        <input type="number" class="form-control" id="weight_3m" name="weight_3m" value="{{ weight_3m or 30 }}" min="0" step="1">
+      </div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-primary mt-3">분석 실행</button>
+      </div>
+    </div>
+
+  </form>
+{% endblock %}

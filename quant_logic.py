@@ -23,10 +23,16 @@ def format_market_cap(cap):
 # =============================================================================
 # 1단계: 가치투자 스크리닝
 # =============================================================================
-def screen_value_stocks(base_date=None, top_n=30):
+# <<< 핵심 변경 1: screen_value_stocks 함수가 가중치(weights)를 받도록 수정 >>>
+def screen_value_stocks(base_date=None, top_n=30, weights=None):
     if base_date is None: base_date = datetime.now().strftime("%Y%m%d")
     print(f"--- 1단계: 가치주 스크리닝 시작 (기준일: {base_date}) ---")
     
+    # 기본 가중치 설정
+    if weights is None:
+        weights = {'per': 0.25, 'pbr': 0.25, 'roe': 0.25, 'div': 0.25}
+    
+    # (데이터 로드 및 병합 부분은 이전과 동일)
     try:
         df_ohlcv = stock.get_market_ohlcv(base_date, market="KOSPI")
         df_fund = stock.get_market_fundamental(base_date, market="KOSPI")
@@ -48,14 +54,19 @@ def screen_value_stocks(base_date=None, top_n=30):
             print("오류: 가치 평가에 사용할 유효 데이터가 없습니다.")
             return None
         
-        print(f"유효 데이터 종목 수: {len(df)}개")
-
         df['PER_Rank'] = df['PER'].rank(ascending=True)
         df['PBR_Rank'] = df['PBR'].rank(ascending=True)
         df['ROE_Rank'] = df['ROE'].rank(ascending=False)
         df['DIV_Rank'] = df['DIV'].rank(ascending=False)
         
-        df['Value_Score'] = df['PER_Rank'] + df['PBR_Rank'] + df['ROE_Rank'] + df['DIV_Rank']
+        # <<< 핵심 변경 2: 가중치를 사용하여 Value_Score 계산 >>>
+        df['Value_Score'] = (
+            df['PER_Rank'] * weights.get('per', 0) +
+            df['PBR_Rank'] * weights.get('pbr', 0) +
+            df['ROE_Rank'] * weights.get('roe', 0) +
+            df['DIV_Rank'] * weights.get('div', 0)
+        )
+        
         df['Value_Rank'] = df['Value_Score'].rank()
 
         names = {ticker: stock.get_market_ticker_name(ticker) for ticker in df.index}
@@ -72,8 +83,13 @@ def screen_value_stocks(base_date=None, top_n=30):
 # =============================================================================
 # 2단계: 모멘텀 스코어링
 # =============================================================================
-def score_momentum(tickers):
+def score_momentum(tickers, momentum_weights=None):
     print("\n--- 2단계: 모멘텀 스코어링 시작 ---")
+
+    # 기본 가중치 설정
+    if momentum_weights is None:
+        momentum_weights = {'12m': 0.4, '6m': 0.3, '3m': 0.3}
+
     yf_tickers = [f"{ticker}.KS" for ticker in tickers]
     data = yf.download(yf_tickers, period="13mo", progress=False)['Close']
     
@@ -89,9 +105,12 @@ def score_momentum(tickers):
     df = pd.DataFrame({'3M_Return': ret_3m, '6M_Return': ret_6m, '12M_Return': ret_12m}).dropna()
     df.index = [ticker.replace('.KS', '') for ticker in df.index]
 
-    df['Momentum_Score'] = (df['12M_Return'].rank(ascending=False) * 0.4) + \
-                          (df['6M_Return'].rank(ascending=False) * 0.3) + \
-                          (df['3M_Return'].rank(ascending=False) * 0.3)
+    # <<< 핵심 변경 2: 가중치를 사용하여 Momentum_Score 계산 >>>
+    df['Momentum_Score'] = (
+        df['12M_Return'].rank(ascending=False) * momentum_weights.get('12m', 0) +
+        df['6M_Return'].rank(ascending=False) * momentum_weights.get('6m', 0) +
+        df['3M_Return'].rank(ascending=False) * momentum_weights.get('3m', 0)
+    )
     df['Momentum_Rank'] = df['Momentum_Score'].rank()
     
     names = {ticker: stock.get_market_ticker_name(ticker) for ticker in df.index}
@@ -123,40 +142,48 @@ def run_simple_backtest(tickers, start_date='2022-01-01', name='my_strategy'):
 # =============================================================================
 # 메인 로직
 # =============================================================================
-def create_rankings(base_date, top_n=30):
+def create_rankings(base_date, top_n=30, value_weights=None, momentum_weights=None):
     """1, 2, 3단계(가치+모멘텀 순위 생성)만 실행하고 결과를 반환합니다."""
-    # 1, 2단계 실행
-    top_value_stocks = screen_value_stocks(base_date=base_date, top_n=top_n)
+    top_value_stocks = screen_value_stocks(base_date=base_date, top_n=top_n, weights=value_weights)
     if top_value_stocks is None:
         return None, f"{base_date}의 가치주 스크리닝 데이터가 없습니다."
 
     value_tickers = top_value_stocks.index.tolist()
-    momentum_on_value = score_momentum(value_tickers)
+    momentum_on_value = score_momentum(value_tickers, momentum_weights=momentum_weights)
     if momentum_on_value is None:
         return None, f"{base_date}의 모멘텀 스코어링 중 오류 발생"
 
-    # 3단계: 결과 통합
-    fundamental_data = top_value_stocks[['Price', 'Volume', '시가총액', 'PER', 'PBR', 'ROE', 'EPS', 'BPS', 'DIV']]
+    # <<< 핵심 변경 1: fundamental_data에 'Value_Rank' 추가 >>>
+    fundamental_data = top_value_stocks[['Value_Rank', 'Price', 'Volume', '시가총액', 'PER', 'PBR', 'ROE', 'EPS', 'BPS', 'DIV']]
     final_result = momentum_on_value.join(fundamental_data)
+
+    # <<< 핵심 변경 1: 종합 점수 및 최종 종합 순위 계산 >>>
+    final_result['Total_Score'] = final_result['Momentum_Rank'] + final_result['Value_Rank']
+    final_result['Total_Rank'] = final_result['Total_Score'].rank()
     
-    final_cols = ['name', 'Momentum_Rank', 'Price', 'Volume', '시가총액', '12M_Return', '6M_Return', '3M_Return', 'PER', 'PBR', 'ROE', 'DIV', 'EPS', 'BPS']
+    # 최종 결과 정렬 기준을 새로운 Total_Rank로 변경
+    final_result = final_result.sort_values(by='Total_Rank')
+    
+    # <<< 핵심 변경 2: final_cols 리스트에 'Total_Rank' 추가 >>>
+    final_cols = ['name', 'Total_Rank', 'Momentum_Rank', 'Value_Rank', 'Price', 'Volume', '시가총액', '12M_Return', '6M_Return', '3M_Return', 'PER', 'PBR', 'ROE', 'DIV', 'EPS', 'BPS']
     final_result_df = final_result[final_cols].dropna()
 
-    # <<< 핵심 수정: 컬럼명을 DB 스키마와 일치하도록 소문자로 통일 >>>
+
+    # 컬럼명을 DB 스키마와 일치하도록 소문자로 통일
     final_result_df.columns = [
-        'name', 'momentum_rank', 'price', 'volume', 'market_cap_raw', 
+        'name', 'total_rank', 'momentum_rank', 'value_rank', 'price', 'volume', 'market_cap_raw', 
         'return_12m', 'return_6m', 'return_3m', 'per', 'pbr', 'roe', 
         'div_yield', 'eps', 'bps'
     ]
-    # 시가총액은 포맷팅된 텍스트가 필요하므로 별도 생성
     final_result_df['market_cap'] = final_result_df['market_cap_raw'].apply(format_market_cap)
     
     return final_result_df, None
 
+
 # run_full_analysis 함수도 반환되는 데이터의 컬럼명이 변경되었으므로 수정합니다.
-def run_full_analysis(base_date, top_n=30, backtest_n=5):
+def run_full_analysis(base_date, top_n=30, backtest_n=5, value_weights=None, momentum_weights=None):
     # create_rankings 함수가 이제 소문자 컬럼명을 가진 데이터프레임을 반환합니다.
-    final_result_df, error_msg = create_rankings(base_date, top_n)
+    final_result_df, error_msg = create_rankings(base_date, top_n, value_weights=value_weights, momentum_weights=momentum_weights)
     if error_msg:
         return None, error_msg
 
@@ -173,8 +200,8 @@ def run_full_analysis(base_date, top_n=30, backtest_n=5):
 
     # 5. 결과 반환
     return {
-        # 저장 및 표시할 최종 랭킹 데이터프레임
-        "ranking_df": final_result_df[['name', 'momentum_rank', 'price', 'volume', 'market_cap', 'return_12m', 'return_6m', 'return_3m', 'per', 'pbr', 'roe', 'div_yield', 'eps', 'bps']],
+        # <<< 핵심 변경 3: 반환하는 데이터프레임에 'total_rank' 'value_rank' 포함 >>>
+        "ranking_df": final_result_df[['name', 'total_rank', 'momentum_rank', 'value_rank', 'price', 'volume', 'market_cap', 'return_12m', 'return_6m', 'return_3m', 'per', 'pbr', 'roe', 'div_yield', 'eps', 'bps']],
         "backtest_results": backtest_results,
         "backtest_top_n_names": final_result_df.head(backtest_n)['name'].tolist()
     }, None

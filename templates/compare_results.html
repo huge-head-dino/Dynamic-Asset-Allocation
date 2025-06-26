@@ -1,87 +1,354 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <title>결과 비교</title>
-    <style>
-        body { font-family: sans-serif; margin: 1em; }
-        .container { display: flex; flex-wrap: wrap; gap: 2em; }
-        .table-container { flex: 1; min-width: 400px; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #ddd; padding: 6px; font-size: 0.9em; }
-        th { background-color: #f2f2f2; }
-        h1, h2, h3 { text-align: center; }
-        .summary { border: 1px solid #ccc; padding: 1em; margin-bottom: 2em; }
-        .summary-section { margin-bottom: 1em; }
-        .summary-section h4 { margin-top: 0; }
-        .summary-section ul { padding-left: 20px; margin: 0; }
-        .error { color: red; font-weight: bold; }
-    </style>
-</head>
-<body>
-    <h1>분석 결과 비교</h1>
-    
-    <div class="summary">
-        <h3>종목 변동 요약 ({{ date1 }} vs {{ date2 }})</h3>
-        <div class="summary-section">
-            <h4>▶️ 신규 진입 ({{ new_stocks|length }}개)</h4>
-            <ul>{% for stock in new_stocks %}<li>{{ stock }}</li>{% else %}<li>없음</li>{% endfor %}</ul>
-        </div>
-        <div class="summary-section">
-            <h4>◀️ 이탈 ({{ old_stocks|length }}개)</h4>
-            <ul>{% for stock in old_stocks %}<li>{{ stock }}</li>{% else %}<li>없음</li>{% endfor %}</ul>
-        </div>
-        <div class="summary-section">
-            <h4>🔁 유지 ({{ common_stocks|length }}개)</h4>
-            <ul>{% for stock in common_stocks %}<li>{{ stock }}</li>{% else %}<li>없음</li>{% endfor %}</ul>
-        </div>
-    </div>
+{% extends "base.html" %}
 
-    <div class="container">
-        <div class="table-container">
-            <h2>순위 ({{ date1 }})</h2>
-            {% if rankings1 %}
-            <table>
-                <thead><tr><th>순위</th><th>종목명</th><th>PER</th><th>PBR</th></tr></thead>
-                <tbody>
-                    {% for row in rankings1 %}
-                    <tr>
-                        <td>{{ row['momentum_rank'] }}</td>
-                        <td>{{ row['name'] }}</td>
-                        <td>{{ "%.2f"|format(row['per']) }}</td>
-                        <td>{{ "%.2f"|format(row['pbr']) }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            {% else %}
-            <p class="error">{{ error1 }}</p>
-            {% endif %}
-        </div>
+{% block title %}결과 비교 ({{ date1 }}
+  vs
+  {{ date2 }}){% endblock %}
 
-        <div class="table-container">
-            <h2>순위 ({{ date2 }})</h2>
-            {% if rankings2 %}
-            <table>
-                <thead><tr><th>순위</th><th>종목명</th><th>PER</th><th>PBR</th></tr></thead>
-                <tbody>
-                    {% for row in rankings2 %}
-                    <tr>
-                        <td>{{ row['momentum_rank'] }}</td>
-                        <td>{{ row['name'] }}</td>
-                        <td>{{ "%.2f"|format(row['per']) }}</td>
-                        <td>{{ "%.2f"|format(row['pbr']) }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
+{% block content %}
+  <h1 class="mb-4">분석 결과 비교</h1>
+
+  <div class="card mb-4">
+    <div class="card-header">
+      <h4>종목 변동 요약 ({{ date1 }}
+        vs
+        {{ date2 }})</h4>
+    </div>
+    <div class="card-body">
+      <ul class="nav nav-tabs" id="stockChangeTab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="new-tab" data-bs-toggle="tab" data-bs-target="#new-stocks-panel" type="button" role="tab" aria-controls="new-stocks-panel" aria-selected="true">
+            ▶️ 신규 진입
+            <span class="badge bg-primary rounded-pill">{{ new_stocks_data|length }}</span>
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="old-tab" data-bs-toggle="tab" data-bs-target="#old-stocks-panel" type="button" role="tab" aria-controls="old-stocks-panel" aria-selected="false">
+            ◀️ 이탈
+            <span class="badge bg-secondary rounded-pill">{{ old_stocks_data|length }}</span>
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="common-tab" data-bs-toggle="tab" data-bs-target="#common-stocks-panel" type="button" role="tab" aria-controls="common-stocks-panel" aria-selected="false">
+            🔁 유지
+            <span class="badge bg-info rounded-pill">{{ common_stocks_data|length }}</span>
+          </button>
+        </li>
+      </ul>
+      <div class="tab-content pt-3" id="stockChangeTabContent">
+        <div class="tab-pane fade show active" id="new-stocks-panel" role="tabpanel" aria-labelledby="new-tab">
+          <div class="table-responsive">
+            <table id="inStock" class="table table-sm table-striped table-hover">
+              <thead>
+                <tr>
+                  <th>종목명</th>
+                  <th>종합순위</th>
+                  <th>모멘텀 순위</th>
+                  <th>가치 순위</th>
+                  <th>시가총액</th>
+                  <th>12개월 수익률</th>
+                  <th>6개월 수익률</th>
+                  <th>3개월 수익률</th>
+                  <th>PER</th>
+                  <th>PBR</th>
+                  <th>ROE</th>
+                  <th>배당수익률</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for stock in new_stocks_data %}
+                  <tr>
+                    <td>{{ stock.name }}</td>
+                    <td>{{ stock.total_rank }}</td>
+                    <td>{{ stock.momentum_rank }}</td>
+                    <td>{{ stock.value_rank }}</td>
+                    <td>{{ stock.market_cap }}</td>
+                    <td>{{ "%.2f"|format(stock.return_12m *100) }}%</td>
+                    <td>{{ "%.2f"|format(stock.return_6m *100) }}%</td>
+                    <td>{{ "%.2f"|format(stock.return_3m *100) }}%</td>
+                    <td>{{ "%.2f"|format(stock.per) }}</td>
+                    <td>{{ "%.2f"|format(stock.pbr) }}</td>
+                    <td>{{ "%.2f"|format(stock.roe) }}</td>
+                    <td>{{ "%.2f"|format(stock.div_yield) }}%</td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td colspan="3">없음</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
             </table>
-            {% else %}
-            <p class="error">{{ error2 }}</p>
-            {% endif %}
+          </div>
         </div>
+        <div class="tab-pane fade" id="old-stocks-panel" role="tabpanel" aria-labelledby="old-tab">
+          <div class="table-responsive">
+            <table id="outStock" class="table table-sm table-striped table-hover">
+              <thead>
+                <tr>
+                  <th>종목명</th>
+                  <th>종합순위</th>
+                  <th>모멘텀 순위</th>
+                  <th>가치 순위</th>
+                  <th>시가총액</th>
+                  <th>12개월 수익률</th>
+                  <th>6개월 수익률</th>
+                  <th>3개월 수익률</th>
+                  <th>PER</th>
+                  <th>PBR</th>
+                  <th>ROE</th>
+                  <th>배당수익률</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for stock in old_stocks_data %}
+                  <tr>
+                    <td>{{ stock.name }}</td>
+                    <td>{{ stock.total_rank }}</td>
+                    <td>{{ stock.momentum_rank }}</td>
+                    <td>{{ stock.value_rank }}</td>
+                    <td>{{ stock.market_cap }}</td>
+                    <td>{{ "%.2f"|format(stock.return_12m *100) }}%</td>
+                    <td>{{ "%.2f"|format(stock.return_6m *100) }}%</td>
+                    <td>{{ "%.2f"|format(stock.return_3m *100) }}%</td>
+                    <td>{{ "%.2f"|format(stock.per) }}</td>
+                    <td>{{ "%.2f"|format(stock.pbr) }}</td>
+                    <td>{{ "%.2f"|format(stock.roe) }}</td>
+                    <td>{{ "%.2f"|format(stock.div_yield) }}%</td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td colspan="3">없음</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-pane fade" id="common-stocks-panel" role="tabpanel" aria-labelledby="common-tab">
+          <div class="table-responsive">
+            <table id="commonTable" class="table table-sm table-striped table-hover">
+              <thead class="table-light">
+                <tr>
+                  <th>종목명</th>
+                  <th>종합순위 변화</th>
+                  <th>모멘텀 순위 변화</th>
+                  <th>가치 순위 변화</th>
+                  <th>가격 변화</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for stock in common_stocks_data %}
+                  <tr>
+                    <td>{{ stock.name }}</td>
+                    <td>
+                      종합:
+                      {{ "%.0f"|format(stock.total_rank1) }}
+                      →
+                      {{ "%.0f"|format(stock.total_rank2) }}
+                      {% if stock.total_rank2 < stock.total_rank1 %}
+                        <i class="bi bi-arrow-up-circle-fill text-success"></i>
+                      {% elif stock.total_rank2 > stock.total_rank1 %}
+                        <i class="bi bi-arrow-down-circle-fill text-danger"></i>
+                      {% endif %}
+                    </td>
+                    <td>
+                      모멘텀:
+                      {{ "%.0f"|format(stock.momentum_rank1) }}
+                      →
+                      {{ "%.0f"|format(stock.momentum_rank2) }}
+                      {% if stock.momentum_rank2 < stock.momentum_rank1 %}
+                        <i class="bi bi-arrow-up-circle-fill text-success"></i>
+                      {% elif stock.momentum_rank2 > stock.momentum_rank1 %}
+                        <i class="bi bi-arrow-down-circle-fill text-danger"></i>
+                      {% endif %}
+                    </td>
+                    <td>
+                      가치:
+                      {{ "%.0f"|format(stock.value_rank1) }}
+                      →
+                      {{ "%.0f"|format(stock.value_rank2) }}
+                      {% if stock.value_rank2 < stock.value_rank1 %}
+                        <i class="bi bi-arrow-up-circle-fill text-success"></i>
+                      {% elif stock.value_rank2 > stock.value_rank1 %}
+                        <i class="bi bi-arrow-down-circle-fill text-danger"></i>
+                      {% endif %}
+                    </td>
+                    <td>
+                      Price:
+                      {{ "%.0f"|format(stock.price1) }}
+                      →
+                      {{ "%.0f"|format(stock.price2) }}
+                      {% if stock.price2 < stock.price1 %}
+                        <i class="bi bi-arrow-down-circle-fill text-success"></i>
+                      {% elif stock.price2 > stock.price1 %}
+                        <i class="bi bi-arrow-up-circle-fill text-danger"></i>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td>없음</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
-    <div style="text-align: center; margin-top: 2em;">
-        <a href="/compare">새로운 비교 실행하기</a> | <a href="/">메인으로 돌아가기</a>
+  </div>
+
+  <h2 class="mt-5 mb-3 text-center">날짜별 전체 순위 상세 보기</h2>
+  <div class="accordion" id="rankingsAccordion">
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingOne">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+          <strong>순위 상세 보기 ({{ date1 }})</strong>
+        </button>
+      </h2>
+      <div id="collapseOne" class="accordion-collapse collapse" aria-labelledby="headingOne" data-bs-parent="#rankingsAccordion">
+        <div class="accordion-body">
+          {% if rankings1 %}
+            <table id="rankingsTable1" class="table table-sm table-striped table-hover" style="width:100%">
+              <thead class="table-light">
+                <tr>
+                  <th>종목명</th>
+                  <th>종합순위</th>
+                  <th>모멘텀</th>
+                  <th>가치</th>
+                  <th>PER</th>
+                  <th>PBR</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in rankings1 %}
+                  <tr>
+                    <td>{{ row['name'] }}</td>
+                    <td>
+                      <b>{{ row['total_rank'] }}</b>
+                    </td>
+                    <td>{{ row['momentum_rank'] }}</td>
+                    <td>{{ row['value_rank'] }}</td>
+                    <td>{{ "%.2f"|format(row['per']) }}</td>
+                    <td>{{ "%.2f"|format(row['pbr']) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div class="alert alert-danger">{{ error1 }}</div>
+          {% endif %}
+        </div>
+      </div>
     </div>
-</body>
-</html>
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="headingTwo">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="true" aria-controls="collapseTwo">
+          <strong>순위 상세 보기 ({{ date2 }})</strong>
+        </button>
+      </h2>
+      <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#rankingsAccordion">
+        <div class="accordion-body">
+          {% if rankings2 %}
+            <table id="rankingsTable2" class="table table-sm table-striped table-hover" style="width:100%">
+              <thead class="table-light">
+                <tr>
+                  <th>종목명</th>
+                  <th>종합순위</th>
+                  <th>모멘텀</th>
+                  <th>가치</th>
+                  <th>PER</th>
+                  <th>PBR</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in rankings2 %}
+                  <tr>
+                    <td>{{ row['name'] }}</td>
+                    <td>
+                      <b>{{ row['total_rank'] }}</b>
+                    </td>
+                    <td>{{ row['momentum_rank'] }}</td>
+                    <td>{{ row['value_rank'] }}</td>
+                    <td>{{ "%.2f"|format(row['per']) }}</td>
+                    <td>{{ "%.2f"|format(row['pbr']) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div class="alert alert-danger">{{ error2 }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center mt-4">
+    <a href="/compare" class="btn btn-secondary">새로운 비교 실행하기</a>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    // 문서가 모두 로드된 후 스크립트 실행
+    $(document).ready(function () {
+
+      $('#inStock').DataTable({
+        // 언어를 한글로 변경
+        "language": {
+          "url": "//cdn.datatables.net/plug-ins/1.11.5/i18n/ko.json"
+        },
+        // 초기 정렬 순서: 모멘텀 순위(1번 열) 오름차순으로 설정
+        "order": [
+          [1, "asc"]
+        ]
+      });
+
+      $('#outStock').DataTable({
+        // 언어를 한글로 변경
+        "language": {
+          "url": "//cdn.datatables.net/plug-ins/1.11.5/i18n/ko.json"
+        },
+        // 초기 정렬 순서: 모멘텀 순위(1번 열) 오름차순으로 설정
+        "order": [
+          [1, "asc"]
+        ]
+      });
+
+      $('#commonTable').DataTable({
+        // 언어를 한글로 변경
+        "language": {
+          "url": "//cdn.datatables.net/plug-ins/1.11.5/i18n/ko.json"
+        },
+        // 초기 정렬 순서: 모멘텀 순위(1번 열) 오름차순으로 설정
+        "order": [
+          [1, "asc"]
+        ]
+      });
+
+      // id가 'rankingsTable1'인 테이블에 DataTable 적용
+      $('#rankingsTable1').DataTable({
+        // 언어를 한글로 변경
+        "language": {
+          "url": "//cdn.datatables.net/plug-ins/1.11.5/i18n/ko.json"
+        },
+        // 초기 정렬 순서: 모멘텀 순위(1번 열) 오름차순으로 설정
+        "order": [
+          [1, "asc"]
+        ]
+      });
+
+      // id가 'rankingsTable2'인 테이블에 DataTable 적용
+      $('#rankingsTable2').DataTable({
+        // 언어를 한글로 변경
+        "language": {
+          "url": "//cdn.datatables.net/plug-ins/1.11.5/i18n/ko.json"
+        },
+        // 초기 정렬 순서: 모멘텀 순위(1번 열) 오름차순으로 설정
+        "order": [
+          [1, "asc"]
+        ]
+      });
+    });
+  </script>
+{% endblock %}

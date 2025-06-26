@@ -20,12 +20,15 @@ def init_db():
     )''')
 
     # 2. 가치+모멘텀 최종 순위 결과를 저장할 테이블
+    # <<< 핵심 변경 1: rankings 테이블에 value_rank 컬럼 추가 >>>
     cursor.execute('''
     CREATE TABLE IF NOT EXISTS rankings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         run_id INTEGER,
         name TEXT,
+        total_rank REAL,
         momentum_rank REAL,
+        value_rank REAL, 
         price REAL,
         volume REAL,
         market_cap TEXT,
