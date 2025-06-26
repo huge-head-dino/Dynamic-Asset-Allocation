@@ -1,1 +1,19 @@
-.venv/
+# 가상환경 폴더
+/qenv/
+/.venv/
+
+# 데이터베이스 파일
+*.db
+*.sqlite3
+
+# 파이썬 캐시 파일
+__pycache__/
+*.pyc
+
+# 실행 시 생성되는 결과 파일
+*.csv
+/static/backtest_plot_*.png
+
+# IDE/에디터 설정 파일
+.vscode/
+.idea/
