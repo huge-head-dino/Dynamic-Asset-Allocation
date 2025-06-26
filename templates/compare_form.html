@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>분석 결과 비교</title>
+    <style>
+        body { font-family: sans-serif; margin: 2em; }
+        .form-group { margin-bottom: 1em; }
+        label { display: block; margin-bottom: 5px; }
+        input { font-size: 1.2em; padding: 5px; }
+        button { font-size: 1.2em; padding: 5px 10px; margin-top: 1em; }
+        a { display: inline-block; margin-top: 1em; }
+    </style>
+</head>
+<body>
+    <h1>분석 결과 비교</h1>
+    <p>비교를 원하는 두 개의 기준일을 입력하세요.</p>
+    <p>해당 날짜에 분석된 기록이 없으면 자동으로 분석을 실행합니다.</p>
+    <form method="post">
+        <div class="form-group">
+            <label for="date1">첫 번째 기준일 (YYYYMMDD):</label>
+            <input type="text" id="date1" name="date1" placeholder="예: 20250531" required>
+        </div>
+        <div class="form-group">
+            <label for="date2">두 번째 기준일 (YYYYMMDD):</label>
+            <input type="text" id="date2" name="date2" placeholder="예: 20250625" required>
+        </div>
+        <button type="submit">결과 비교</button>
+    </form>
+    <a href="/">메인으로 돌아가기</a>
+</body>
+</html>

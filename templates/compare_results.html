@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>결과 비교</title>
+    <style>
+        body { font-family: sans-serif; margin: 1em; }
+        .container { display: flex; flex-wrap: wrap; gap: 2em; }
+        .table-container { flex: 1; min-width: 400px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 6px; font-size: 0.9em; }
+        th { background-color: #f2f2f2; }
+        h1, h2, h3 { text-align: center; }
+        .summary { border: 1px solid #ccc; padding: 1em; margin-bottom: 2em; }
+        .summary-section { margin-bottom: 1em; }
+        .summary-section h4 { margin-top: 0; }
+        .summary-section ul { padding-left: 20px; margin: 0; }
+        .error { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>분석 결과 비교</h1>
+    
+    <div class="summary">
+        <h3>종목 변동 요약 ({{ date1 }} vs {{ date2 }})</h3>
+        <div class="summary-section">
+            <h4>▶️ 신규 진입 ({{ new_stocks|length }}개)</h4>
+            <ul>{% for stock in new_stocks %}<li>{{ stock }}</li>{% else %}<li>없음</li>{% endfor %}</ul>
+        </div>
+        <div class="summary-section">
+            <h4>◀️ 이탈 ({{ old_stocks|length }}개)</h4>
+            <ul>{% for stock in old_stocks %}<li>{{ stock }}</li>{% else %}<li>없음</li>{% endfor %}</ul>
+        </div>
+        <div class="summary-section">
+            <h4>🔁 유지 ({{ common_stocks|length }}개)</h4>
+            <ul>{% for stock in common_stocks %}<li>{{ stock }}</li>{% else %}<li>없음</li>{% endfor %}</ul>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="table-container">
+            <h2>순위 ({{ date1 }})</h2>
+            {% if rankings1 %}
+            <table>
+                <thead><tr><th>순위</th><th>종목명</th><th>PER</th><th>PBR</th></tr></thead>
+                <tbody>
+                    {% for row in rankings1 %}
+                    <tr>
+                        <td>{{ row['momentum_rank'] }}</td>
+                        <td>{{ row['name'] }}</td>
+                        <td>{{ "%.2f"|format(row['per']) }}</td>
+                        <td>{{ "%.2f"|format(row['pbr']) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="error">{{ error1 }}</p>
+            {% endif %}
+        </div>
+
+        <div class="table-container">
+            <h2>순위 ({{ date2 }})</h2>
+            {% if rankings2 %}
+            <table>
+                <thead><tr><th>순위</th><th>종목명</th><th>PER</th><th>PBR</th></tr></thead>
+                <tbody>
+                    {% for row in rankings2 %}
+                    <tr>
+                        <td>{{ row['momentum_rank'] }}</td>
+                        <td>{{ row['name'] }}</td>
+                        <td>{{ "%.2f"|format(row['per']) }}</td>
+                        <td>{{ "%.2f"|format(row['pbr']) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="error">{{ error2 }}</p>
+            {% endif %}
+        </div>
+    </div>
+    <div style="text-align: center; margin-top: 2em;">
+        <a href="/compare">새로운 비교 실행하기</a> | <a href="/">메인으로 돌아가기</a>
+    </div>
+</body>
+</html>
