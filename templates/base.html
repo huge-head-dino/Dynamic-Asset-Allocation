@@ -16,25 +16,51 @@
 
   <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-      <div class="container-fluid">
-        <a class="navbar-brand" href="{{ url_for('index') }}">퀀트 시스템</a>
+      <div class="mx-4 container-fluid">
+        <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-book-half me-2" viewbox="0 0 16 16">
+            <path d="M8.5 2.687c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388 1.175.885.652 1.455 1.558 1.455 2.584 0 1.026-.57 1.932-1.455 2.584-.885.652-2.154 1.05-3.388 1.175-1.33.134-2.458-.063-3.112-.752V2.687zM8 1.783C7.015.936 5.587.81 4.287.94c-1.514.153-3.042.672-3.994 1.32C-.401 2.806-.5 3.825-.5 4.886c0 1.06.098 2.08.906 2.654 1.16.854 2.599 1.332 3.994 1.332 1.31 0 2.743-.203 3.688-.838V1.783z"/>
+            <path d="M4.25 12.062c.5 1.238 2.36 1.436 3.25 1.436 1.437 0 2.122-.33 2.122-.979 0-.465-.433-.655-.91-.741-1.22-.212-3.032-.51-3.032-2.003 0-1.12.834-1.854 2.15-1.854 1.196 0 2.156.57 2.75 1.436l-1.59.895c-.386-.733-1.213-.997-1.685-.997-.47 0-.793.22-1.01.59-.31.51-.167 1.173 1.29 1.583 1.346.376 2.804.834 2.804 2.115 0 1.196-.86 1.83-2.227 1.83-1.345 0-2.52-.52-3.25-1.436l-1.705.862z"/>
+            <path fill-rule="evenodd" d="M2.5 6.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z" opacity="0"/>
+          </svg>
+          <span>Market and Theory</span>
+        </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
-          <ul class="navbar-nav">
+          <ul class="navbar-nav ms-auto">
             <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('index') }}">메인 분석</a>
+              <a class="nav-link" href="{{ url_for('analysis') }}">메인 분석</a>
             </li>
             <li class="nav-item">
               <a class="nav-link" href="{{ url_for('compare') }}">날짜간 비교</a>
             </li>
+            {% if g.user %}
+              <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <img src="{{ g.user.profile_image }}" width="24" height="24" class="rounded-circle me-1" alt="profile">
+                  {{ g.user.nickname }}님
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                  <li>
+                    <a class="dropdown-item" href="{{ url_for('logout') }}">로그아웃</a>
+                  </li>
+                </ul>
+              </li>
+            {% else %}
+              <li class="nav-item">
+                <a href="{{ url_for('login') }}">
+                  <img src="https://k.kakaocdn.net/14/dn/btroD9DUFrS/kYaH5_2ENX2fL4E2xL29k0/o.jpg" width="75" alt="카카오 로그인"/>
+                </a>
+              </li>
+            {% endif %}
           </ul>
         </div>
       </div>
     </nav>
 
-    <div class="container mt-4">
+    <div>
       {% block content %}{% endblock %}
     </div>
 

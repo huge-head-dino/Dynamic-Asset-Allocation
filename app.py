@@ -1,5 +1,5 @@
 # app.py
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, session, g
 import quant_logic
 import database
 import matplotlib
@@ -7,15 +7,109 @@ matplotlib.use('Agg') # GUI 백엔드가 없는 서버 환경에서도 matplotli
 import matplotlib.pyplot as plt
 import os
 from datetime import datetime
+import requests 
+from dotenv import load_dotenv # .env 파일 로드를 위한 라이브러리
+
+# .env 파일에서 환경 변수 로드
+load_dotenv()
 
 app = Flask(__name__)
+# 세션을 사용하기 위해 시크릿 키 설정 (.env 파일에서 가져옴)
+app.secret_key = os.getenv('FLASK_SECRET_KEY')
+
+# 카카오 API 정보
+KAKAO_CLIENT_ID = os.getenv('KAKAO_CLIENT_ID')
+KAKAO_SECRET_KEY = os.getenv('KAKAO_SECRET_KEY')
+KAKAO_REDIRECT_URI = "http://127.0.0.1:5000/oauth/kakao"
 
 # 애플리케이션 시작 시 DB 초기화
 with app.app_context():
     database.init_db()
 
-@app.route('/', methods=['GET', 'POST'])
+
+# 모든 요청 전에 실행되어, 로그인된 사용자 정보를 g.user에 저장
+@app.before_request
+def load_logged_in_user():
+    user_id = session.get('user_id')
+    if user_id is None:
+        g.user = None
+    else:
+        g.user = database.find_user_by_id(user_id)
+
+
+# <<< 핵심 변경 1: 카카오 로그인 시작 라우트 >>>
+@app.route('/login')
+def login():
+    kakao_auth_url = f"https://kauth.kakao.com/oauth/authorize?client_id={KAKAO_CLIENT_ID}&redirect_uri={KAKAO_REDIRECT_URI}&client_secret={KAKAO_SECRET_KEY}&response_type=code&scope=profile_nickname,profile_image&prompt=login"
+    return redirect(kakao_auth_url)
+
+
+# <<< 핵심 변경 2: 카카오 로그인 콜백 처리 라우트 >>>
+@app.route('/oauth/kakao')
+def kakao_callback():
+    code = request.args.get('code')
+    if not code:
+        return "Authorization code not found.", 400
+    
+    # Access Token 요청
+    token_url = "https://kauth.kakao.com/oauth/token"
+    token_data = {
+        'grant_type': 'authorization_code',
+        'client_id': KAKAO_CLIENT_ID,
+        'redirect_uri': KAKAO_REDIRECT_URI,
+        'client_secret': KAKAO_SECRET_KEY,
+        'code': code,
+    }
+    token_response = requests.post(token_url, data=token_data)
+    token_json = token_response.json()
+    
+    access_token = token_json.get('access_token')
+    if not access_token:
+        return "Failed to get access token.", 400
+        
+    # 사용자 정보 요청
+    user_info_url = "https://kapi.kakao.com/v2/user/me"
+    headers = {'Authorization': f'Bearer {access_token}'}
+    user_info_response = requests.get(user_info_url, headers=headers)
+    user_info_json = user_info_response.json()
+    
+    user_id = user_info_json.get('id')
+    user_nickname = user_info_json.get('kakao_account', {}).get('profile', {}).get('nickname')
+    user_profile_image = user_info_json.get('kakao_account', {}).get('profile', {}).get('profile_image_url')
+    print(f"User Info: {user_id}, {user_nickname}, {user_profile_image}")
+    
+    # DB에서 사용자 조회 또는 생성
+    user = database.find_user_by_id(user_id)
+    if not user:
+        user_data = {
+            'id': user_id,
+            'nickname': user_nickname,
+            'profile_image': user_profile_image
+        }
+        user = database.create_user(user_data)
+        
+    # 세션에 사용자 ID 저장
+    session['user_id'] = user['id']
+    
+    return redirect(url_for('index'))
+
+
+# <<< 핵심 변경 3: 로그아웃 라우트 >>>
+@app.route('/logout')
+def logout():
+    session.pop('user_id', None)
+    return redirect(url_for('index'))
+
+
+# <<< 핵심 변경 1: 새로운 랜딩 페이지를 위한 라우트 >>>
+@app.route('/')
 def index():
+    """초기 랜딩 페이지를 보여줍니다."""
+    return render_template('landing.html')
+
+
+@app.route('/analysis', methods=['GET', 'POST'])
+def analysis():
     if request.method == 'POST':
         base_date = request.form['base_date']
         
@@ -46,13 +140,13 @@ def index():
 
         except (ValueError, TypeError):
             # 숫자가 아닌 값이 들어왔을 때의 예외 처리
-            return render_template('index.html', error="입력값이 올바르지 않습니다. 숫자를 입력해주세요.")
+            return render_template('analysis.html', error="입력값이 올바르지 않습니다. 숫자를 입력해주세요.")
 
         # <<< 핵심 변경: backtest_n과 top_n의 크기 비교 >>>
         if backtest_n > top_n:
             error_message = f"백테스팅 종목 수({backtest_n})는 가치주 스크리닝 개수({top_n})보다 클 수 없습니다."
             # 에러 메시지와 함께, 사용자가 입력했던 값을 그대로 담아 다시 렌더링
-            return render_template( 'index.html', 
+            return render_template( 'analysis.html', 
                                     error=error_message,
                                     base_date=base_date,
                                     top_n=top_n,
@@ -98,7 +192,7 @@ def index():
                                 backtest_stats=display_data['backtest_stats']
                                 )
 
-    return render_template('index.html')
+    return render_template('analysis.html')
 
 
 # app.py의 index 함수 아래에 추가

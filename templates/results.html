@@ -24,90 +24,97 @@
     }
   </style>
 
-  <h1 class="mb-4">분석 결과 (기준일:
-    {{ run_info.base_date }})</h1>
+  <div class="container mt-4">
+    <div class="text-center mb-4">
+      <h1>퀀트 분석 결과</h1>
+      <p class="lead">기준일:
+        {{ run_info.base_date }}</p>
+      <p class="text-muted">분석 실행 시간:
+        {{ run_info.execution_time }}</p>
+    </div>
 
-  <h2 class="mt-5">백테스팅 결과 요약 (Top
-    {{ backtest_n }}
-    종목 대상)</h2>
-  <p>
-    <b>대상 종목:</b>
-    {{ backtest_names|join(', ') }}</p>
-  <table class="table table-striped table-hover">
-    <thead class="table-light">
-      <tr>
-        <th>전략명</th>
-        <th>시작일</th>
-        <th>종료일</th>
-        <th>연평균수익률(CAGR)</th>
-        <th>최대낙폭(MDD)</th>
-        <th>샤프지수</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for stat in backtest_stats %}
-        <tr>
-          <td>{{ stat.strategy_name }}</td>
-          <td>{{ stat.start_date }}</td>
-          <td>{{ stat.end_date }}</td>
-          <td>{{ "%.2f%%"|format(stat.cagr * 100) }}</td>
-          <td class="text-danger">{{ "%.2f%%"|format(stat.mdd * 100) }}</td>
-          <td>{{ "%.2f"|format(stat.sharpe) }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  <div class="text-center my-4">
-    <h2>성과 그래프</h2>
-    <img src="{{ url_for('static', filename=plot_filename) }}" class="img-fluid border" alt="Backtest Plot">
-  </div>
-
-  <h2 class="mt-5">가치 + 모멘텀 최종 순위 (Top
-    {{ top_n }}
-    가치주 대상)</h2>
-  <div class="table-responsive">
-    <table id="rankingsTable" class="table table-striped table-hover table-compact" style="width:100%">
+    <h2 class="mt-5">백테스팅 결과 요약 (Top
+      {{ backtest_n }}
+      종목 대상)</h2>
+    <p>
+      <b>대상 종목:</b>
+      {{ backtest_names|join(', ') }}</p>
+    <table class="table table-striped table-hover">
       <thead class="table-light">
         <tr>
-          <th>종목명</th>
-          <th>종합 순위</th>
-          <th>모멘텀 순위</th>
-          <th>12M 수익률</th>
-          <th>6M 수익률</th>
-          <th>3M 수익률</th>
-          <th>가치주 순위</th>
-          <th>PER</th>
-          <th>PBR</th>
-          <th>ROE</th>
-          <th>배당률</th>
-          <th>현재가</th>
+          <th>전략명</th>
+          <th>시작일</th>
+          <th>종료일</th>
+          <th>연평균수익률(CAGR)</th>
+          <th>최대낙폭(MDD)</th>
+          <th>샤프지수</th>
         </tr>
       </thead>
       <tbody>
-        {% for row in rankings %}
+        {% for stat in backtest_stats %}
           <tr>
-            <td>{{ row['name'] }}</td>
-            <td>
-              <b>{{ "%.0f"|format(row['total_rank']) }}</b>
-            </td>
-            <td>{{ "%.0f"|format(row['momentum_rank']) }}</td>
-            <td>{{ "%.2f%%"|format(row['return_12m'] * 100) }}</td>
-            <td>{{ "%.2f%%"|format(row['return_6m'] * 100) }}</td>
-            <td>{{ "%.2f%%"|format(row['return_3m'] * 100) }}</td>
-            <td>{{ "%.0f"|format(row['value_rank']) }}</td>
-            <td>{{ "%.2f"|format(row['per']) }}</td>
-            <td>{{ "%.2f"|format(row['pbr']) }}</td>
-            <td>{{ "%.2f%%"|format(row['roe']) }}</td>
-            <td>{{ "%.2f%%"|format(row['div_yield']) }}</td>
-            <td>{{ "%.0f"|format(row['price']) }}</td>
+            <td>{{ stat.strategy_name }}</td>
+            <td>{{ stat.start_date }}</td>
+            <td>{{ stat.end_date }}</td>
+            <td>{{ "%.2f%%"|format(stat.cagr * 100) }}</td>
+            <td class="text-danger">{{ "%.2f%%"|format(stat.mdd * 100) }}</td>
+            <td>{{ "%.2f"|format(stat.sharpe) }}</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
-  </div>
-  <div class="text-center mt-4">
-    <a href="/" class="btn btn-primary">새로운 분석 실행하기</a>
+
+    <div class="text-center my-4">
+      <h2>성과 그래프</h2>
+      <img src="{{ url_for('static', filename=plot_filename) }}" class="img-fluid border" alt="Backtest Plot">
+    </div>
+
+    <h2 class="mt-5">가치 + 모멘텀 최종 순위 (Top
+      {{ top_n }}
+      가치주 대상)</h2>
+    <div class="table-responsive">
+      <table id="rankingsTable" class="table table-striped table-hover table-compact" style="width:100%">
+        <thead class="table-light">
+          <tr>
+            <th>종목명</th>
+            <th>종합 순위</th>
+            <th>모멘텀 순위</th>
+            <th>12M 수익률</th>
+            <th>6M 수익률</th>
+            <th>3M 수익률</th>
+            <th>가치주 순위</th>
+            <th>PER</th>
+            <th>PBR</th>
+            <th>ROE</th>
+            <th>배당률</th>
+            <th>현재가</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rankings %}
+            <tr>
+              <td>{{ row['name'] }}</td>
+              <td>
+                <b>{{ "%.0f"|format(row['total_rank']) }}</b>
+              </td>
+              <td>{{ "%.0f"|format(row['momentum_rank']) }}</td>
+              <td>{{ "%.2f%%"|format(row['return_12m'] * 100) }}</td>
+              <td>{{ "%.2f%%"|format(row['return_6m'] * 100) }}</td>
+              <td>{{ "%.2f%%"|format(row['return_3m'] * 100) }}</td>
+              <td>{{ "%.0f"|format(row['value_rank']) }}</td>
+              <td>{{ "%.2f"|format(row['per']) }}</td>
+              <td>{{ "%.2f"|format(row['pbr']) }}</td>
+              <td>{{ "%.2f%%"|format(row['roe']) }}</td>
+              <td>{{ "%.2f%%"|format(row['div_yield']) }}</td>
+              <td>{{ "%.0f"|format(row['price']) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="text-center mt-4">
+      <a href="/" class="btn btn-primary">새로운 분석 실행하기</a>
+    </div>
   </div>
 {% endblock %}
 

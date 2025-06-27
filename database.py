@@ -58,6 +58,17 @@ def init_db():
         FOREIGN KEY (run_id) REFERENCES runs (id)
     )''')
     
+    # <<< 핵심 변경: users 테이블 추가 >>>
+    # 카카오에서 받은 고유 ID를 사용자의 기본 키로 사용합니다.
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY,
+        nickname TEXT NOT NULL,
+        email TEXT,
+        profile_image TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )''')
+    
     conn.commit()
     conn.close()
     print("데이터베이스가 초기화되었습니다.")
@@ -125,3 +136,30 @@ def get_run_id_by_date(base_date):
     if result:
         return result[0]
     return None
+
+
+# <<< 핵심 변경: 사용자 관련 함수 추가 >>>
+def find_user_by_id(user_id):
+    """사용자 ID로 사용자를 찾습니다."""
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    user = cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    conn.close()
+    return dict(user) if user else None
+
+def create_user(user_info):
+    """새로운 사용자를 생성합니다."""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute('''
+    INSERT INTO users (id, nickname, profile_image)
+    VALUES (?, ?, ?)
+    ''', (
+        user_info['id'],
+        user_info.get('nickname'),
+        user_info.get('profile_image')
+    ))
+    conn.commit()
+    conn.close()
+    return find_user_by_id(user_info['id'])

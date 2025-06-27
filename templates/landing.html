@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Market and Theory - 홈{% endblock %}
+
+{% block content %}
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .hero-section {
+      height: 50vh;
+      /* 높이를 뷰포트 높이의 50%로 변경 */
+      background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url("{{ url_for('static', filename='hero-bg.jpg') }}") no-repeat center center;
+      background-size: cover;
+      background-attachment: fixed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: white;
+      margin: 0;
+      /* hero-section 자체의 margin 제거 */
+      padding: 0;
+      /* hero-section 자체의 padding 제거 */
+      width: 100%;
+      /* hero-section의 너비를 100%로 설정 */
+    }
+
+    .hero-section h1 {
+      font-size: 4rem;
+      font-weight: bold;
+    }
+
+    .hero-section p {
+      font-size: 1.5rem;
+      max-width: 600px;
+      margin: 20px auto;
+    }
+  </style>
+
+  <div class="hero-section">
+    <div class="container">
+      <h1>Market and Theory</h1>
+      <p>데이터 기반 가치 & 모멘텀 퀀트 분석 시스템</p>
+      <a href="{{ url_for('analysis') }}" class="btn btn-primary btn-lg mt-3">분석 시작하기</a>
+    </div>
+  </div>
+
+  <div class="container mt-5">
+    <div class="row text-center">
+      <div class="col-md-4">
+        <h3>가치 분석</h3>
+        <p>저평가된 우량 기업을 체계적인 재무 지표로 찾아냅니다.</p>
+      </div>
+      <div class="col-md-4">
+        <h3>모멘텀 분석</h3>
+        <p>상승 추세에 있는 종목을 포착하여 최적의 타이밍을 분석합니다.</p>
+      </div>
+      <div class="col-md-4">
+        <h3>성과 검증</h3>
+        <p>과거 데이터를 기반으로 만든 전략의 성과를 백테스팅합니다.</p>
+      </div>
+    </div>
+  </div>
+{% endblock %}
