@@ -36,7 +36,7 @@ def load_logged_in_user():
     if user_id is not None:
         user = database.find_user_by_id(user_id)
         # 승인된 사용자만 g.user에 할당
-        if user and user['status'] == 'approved':
+        if user and ( user['status'] == 'approved' or user['id'] == ADMIN_USER_ID):
             g.user = user
         else:
             # 승인되지 않은 사용자가 세션에 남아있으면 세션 클리어
