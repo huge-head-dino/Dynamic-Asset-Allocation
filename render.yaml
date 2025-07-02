@@ -1,0 +1,18 @@
+services:
+  # 우리 플라스크 웹 서비스를 정의합니다.
+  - type: web
+    name: market-and-theory
+    # 실행 환경은 Python 3 입니다.
+    env: python
+    # 로컬 파이썬 버전에 맞춰주세요. (예: 3.9, 3.10)
+    pythonVersion: '3.10'
+    # <<< 핵심: 시스템 패키지 설치 >>>
+    # 여기에 build-essential 등을 추가하여 컴파일 환경을 구성합니다.
+    nativeEnvironment:
+      packages:
+        - name: build-essential
+        - name: python3-dev
+    # 배포 시 실행할 빌드 명령어
+    buildCommand: "pip install -r requirements.txt"
+    # 서비스를 시작하는 명령어
+    startCommand: "gunicorn app:app"
