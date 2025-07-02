@@ -76,7 +76,7 @@ def kakao_callback():
     user_id = user_info_json.get('id')
     user_nickname = user_info_json.get('kakao_account', {}).get('profile', {}).get('nickname')
     user_profile_image = user_info_json.get('kakao_account', {}).get('profile', {}).get('profile_image_url')
-    print(f"User Info: {user_id}, {user_nickname}, {user_profile_image}")
+    print(f"User Info: {user_id}, {user_nickname}")
     
     # DB에서 사용자 조회 또는 생성
     user = database.find_user_by_id(user_id)
