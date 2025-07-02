@@ -66,6 +66,10 @@ def init_db():
         nickname TEXT NOT NULL,
         email TEXT,
         profile_image TEXT,
+        name TEXT,
+        phone TEXT,
+        organization TEXT,
+        status TEXT NOT NULL DEFAULT 'pending', -- 'pending', 'approved', 'rejected'
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )''')
     
@@ -148,18 +152,60 @@ def find_user_by_id(user_id):
     conn.close()
     return dict(user) if user else None
 
-def create_user(user_info):
-    """새로운 사용자를 생성합니다."""
+
+def create_or_update_application(user_info):
+    """새로운 가입 신청을 생성하거나 기존 정보를 업데이트합니다."""
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
-    cursor.execute('''
-    INSERT INTO users (id, nickname, profile_image)
-    VALUES (?, ?, ?)
-    ''', (
-        user_info['id'],
-        user_info.get('nickname'),
-        user_info.get('profile_image')
-    ))
+    
+    # 이미 신청 기록이 있는지 확인
+    existing_user = find_user_by_id(user_info['id'])
+    
+    if existing_user:
+        # 기존 신청 정보 업데이트
+        cursor.execute('''
+        UPDATE users SET name = ?, phone = ?, organization = ?, status = 'pending'
+        WHERE id = ?
+        ''', (
+            user_info.get('name'),
+            user_info.get('phone'),
+            user_info.get('organization'),
+            user_info['id']
+        ))
+    else:
+        # 신규 가입 신청
+        cursor.execute('''
+        INSERT INTO users (id, nickname, email, profile_image, name, phone, organization)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            user_info['id'],
+            user_info.get('nickname'),
+            user_info.get('email'),
+            user_info.get('profile_image'),
+            user_info.get('name'),
+            user_info.get('phone'),
+            user_info.get('organization')
+        ))
     conn.commit()
     conn.close()
     return find_user_by_id(user_info['id'])
+
+
+# <<< 핵심 변경: 관리자용 함수 추가 >>>
+def get_pending_applications():
+    """'pending' 상태인 모든 가입 신청을 조회합니다."""
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    users = cursor.execute("SELECT * FROM users WHERE status = 'pending' ORDER BY created_at DESC").fetchall()
+    conn.close()
+    return [dict(user) for user in users]
+
+
+def update_user_status(user_id, status):
+    """특정 사용자의 가입 상태를 변경합니다."""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("UPDATE users SET status = ? WHERE id = ?", (status, user_id))
+    conn.commit()
+    conn.close()

@@ -20,7 +20,8 @@ app.secret_key = os.getenv('FLASK_SECRET_KEY')
 # 카카오 API 정보
 KAKAO_CLIENT_ID = os.getenv('KAKAO_CLIENT_ID')
 KAKAO_SECRET_KEY = os.getenv('KAKAO_SECRET_KEY')
-KAKAO_REDIRECT_URI = "http://127.0.0.1:5000/oauth/kakao"
+KAKAO_REDIRECT_URI = os.getenv('KAKAO_REDIRECT_URI')
+ADMIN_USER_ID = 4323738974 # 관리자 카카오 ID (예시로 사용, 실제 ID로 변경 필요)
 
 # 애플리케이션 시작 시 DB 초기화
 with app.app_context():
@@ -31,10 +32,22 @@ with app.app_context():
 @app.before_request
 def load_logged_in_user():
     user_id = session.get('user_id')
-    if user_id is None:
-        g.user = None
-    else:
-        g.user = database.find_user_by_id(user_id)
+    g.user = None
+    if user_id is not None:
+        user = database.find_user_by_id(user_id)
+        # 승인된 사용자만 g.user에 할당
+        if user and user['status'] == 'approved':
+            g.user = user
+        else:
+            # 승인되지 않은 사용자가 세션에 남아있으면 세션 클리어
+            session.clear()
+
+
+# <<< 핵심 변경 1: 새로운 랜딩 페이지를 위한 라우트 >>>
+@app.route('/')
+def index():
+    """초기 랜딩 페이지를 보여줍니다."""
+    return render_template('landing.html')
 
 
 # <<< 핵심 변경 1: 카카오 로그인 시작 라우트 >>>
@@ -76,22 +89,26 @@ def kakao_callback():
     user_id = user_info_json.get('id')
     user_nickname = user_info_json.get('kakao_account', {}).get('profile', {}).get('nickname')
     user_profile_image = user_info_json.get('kakao_account', {}).get('profile', {}).get('profile_image_url')
-    print(f"User Info: {user_id}, {user_nickname}")
+    print(f"User Info: {user_id}, {user_nickname}, {user_profile_image}")
     
     # DB에서 사용자 조회 또는 생성
     user = database.find_user_by_id(user_id)
-    if not user:
-        user_data = {
+    if user:
+        if user['status'] == 'approved':
+            # 승인된 사용자는 바로 로그인
+            session['user_id'] = user['id']
+            return redirect(url_for('index'))
+        else:
+            # 승인 대기중이거나 거절된 사용자는 상태 안내
+            return f"가입 상태: {user['status']}. 관리자 승인을 기다려주세요."
+    else:
+        # 신규 사용자는 가입 신청 페이지로 이동시키기 위해 세션에 임시 정보 저장
+        session['kakao_info'] = {
             'id': user_id,
             'nickname': user_nickname,
             'profile_image': user_profile_image
         }
-        user = database.create_user(user_data)
-        
-    # 세션에 사용자 ID 저장
-    session['user_id'] = user['id']
-    
-    return redirect(url_for('index'))
+        return redirect(url_for('signup'))
 
 
 # <<< 핵심 변경 3: 로그아웃 라우트 >>>
@@ -101,11 +118,54 @@ def logout():
     return redirect(url_for('index'))
 
 
-# <<< 핵심 변경 1: 새로운 랜딩 페이지를 위한 라우트 >>>
-@app.route('/')
-def index():
-    """초기 랜딩 페이지를 보여줍니다."""
-    return render_template('landing.html')
+# <<< 핵심 변경 3: 가입 신청 라우트 추가 >>>
+@app.route('/signup', methods=['GET', 'POST'])
+def signup():
+    # 카카오 로그인 정보가 세션에 없으면 로그인 페이지로
+    if 'kakao_info' not in session:
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        user_info = session['kakao_info']
+        user_info['name'] = request.form['name']
+        user_info['phone'] = request.form['phone']
+        user_info['organization'] = request.form['organization']
+        
+        database.create_or_update_application(user_info)
+        
+        # 신청 정보 제출 후 세션 클리어
+        session.pop('kakao_info', None)
+        return "가입 신청이 완료되었습니다. 관리자 승인 후 이용 가능합니다."
+        
+    return render_template('signup_form.html')
+
+
+# <<< 핵심 변경 4: 관리자 페이지 라우트 추가 >>>
+@app.route('/admin')
+def admin_page():
+    # 관리자만 접근 가능
+    if not g.user or g.user['id'] != ADMIN_USER_ID:
+        return "접근 권한이 없습니다.", 403
+    
+    pending_users = database.get_pending_applications()
+    return render_template('admin.html', users=pending_users)
+
+
+# <<< 핵심 변경 5: 사용자 승인/거절 라우트 추가 >>>
+@app.route('/admin/approve/<int:user_id>', methods=['POST'])
+def approve_user(user_id):
+    if not g.user or g.user['id'] != ADMIN_USER_ID:
+        return "접근 권한이 없습니다.", 403
+    database.update_user_status(user_id, 'approved')
+    return redirect(url_for('admin_page'))
+
+
+@app.route('/admin/reject/<int:user_id>', methods=['POST'])
+def reject_user(user_id):
+    if not g.user or g.user['id'] != ADMIN_USER_ID:
+        return "접근 권한이 없습니다.", 403
+    database.update_user_status(user_id, 'rejected')
+    return redirect(url_for('admin_page'))
 
 
 @app.route('/analysis', methods=['GET', 'POST'])

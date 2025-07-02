@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}관리자 페이지{% endblock %}
+
+{% block content %}
+  <div class="container mt-5">
+    <h1 class="mb-4">관리자 페이지 - 가입 신청 목록</h1>
+    <div class="table-responsive">
+      <table class="table table-striped table-hover">
+        <thead class="table-light">
+          <tr>
+            <th>신청일</th>
+            <th>카카오 닉네임</th>
+            <th>이름</th>
+            <th>전화번호</th>
+            <th>소속</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td>{{ user.created_at[:16] }}</td>
+              <td>
+                <img src="{{ user.profile_image }}" width="24" height="24" class="rounded-circle me-2">
+                {{ user.nickname }}
+              </td>
+              <td>{{ user.name }}</td>
+              <td>{{ user.phone }}</td>
+              <td>{{ user.organization }}</td>
+              <td>
+                <form method="post" action="{{ url_for('approve_user', user_id=user.id) }}" style="display: inline;">
+                  <button type="submit" class="btn btn-success btn-sm">승인</button>
+                </form>
+                <form method="post" action="{{ url_for('reject_user', user_id=user.id) }}" style="display: inline;">
+                  <button type="submit" class="btn btn-danger btn-sm">거절</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" class="text-center">새로운 가입 신청이 없습니다.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}
