@@ -94,7 +94,7 @@ def kakao_callback():
     # DB에서 사용자 조회 또는 생성
     user = database.find_user_by_id(user_id)
     if user:
-        if user['status'] == 'approved':
+        if user['status'] == 'approved' or user['id'] == ADMIN_USER_ID:
             # 승인된 사용자는 바로 로그인
             session['user_id'] = user['id']
             return redirect(url_for('index'))
