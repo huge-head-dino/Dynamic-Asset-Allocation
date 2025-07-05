@@ -205,3 +205,28 @@ def run_full_analysis(base_date, top_n=30, backtest_n=5, value_weights=None, mom
         "backtest_results": backtest_results,
         "backtest_top_n_names": final_result_df.head(backtest_n)['name'].tolist()
     }, None
+
+
+# run_simple_backtest 함수의 매개변수 수정
+def run_simple_backtest(tickers, start_date, end_date, name='my_strategy'):
+    print(f"\n--- 백테스팅 실행 (대상: {name}, 기간: {start_date} ~ {end_date}) ---")
+    
+    # yfinance는 한국 종목에 .KS를 붙여야 함
+    yf_tickers = [f"{ticker}.KS" if not ticker.endswith('.KS') else ticker for ticker in tickers]
+    
+    # 데이터 다운로드 시 end_date도 지정
+    data = yf.download(yf_tickers, start=start_date, end=end_date, progress=False)['Close'].dropna()
+
+    if data.empty:
+        print(f"오류: {name}에 대한 데이터를 다운로드하지 못했습니다.")
+        return None
+
+    # 매월 동일 비중 리밸런싱 전략
+    strategy = bt.Strategy(name, [
+        bt.algos.RunMonthly(),
+        bt.algos.SelectAll(),
+        bt.algos.WeighEqually(),
+        bt.algos.Rebalance()
+    ])
+    
+    return bt.Backtest(strategy, data)

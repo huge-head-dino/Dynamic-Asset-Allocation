@@ -3,15 +3,17 @@ from flask import Flask, render_template, request, redirect, url_for, session, g
 import quant_logic
 import database
 import matplotlib
-matplotlib.use('Agg') # GUI 백엔드가 없는 서버 환경에서도 matplotlib 사용 가능하게 설정
 import matplotlib.pyplot as plt
 import os
+import bt # 백테스팅을 위한 라이브러리
 from datetime import datetime
 import requests 
 from dotenv import load_dotenv # .env 파일 로드를 위한 라이브러리
 
 # .env 파일에서 환경 변수 로드
 load_dotenv()
+# GUI 백엔드가 없는 서버 환경에서도 matplotlib 사용 가능하게 설정
+matplotlib.use('Agg') 
 
 app = Flask(__name__)
 # 세션을 사용하기 위해 시크릿 키 설정 (.env 파일에서 가져옴)
@@ -357,6 +359,73 @@ def compare():
                                 )
 
     return render_template('compare_form.html')
+
+
+# <<< 핵심 기능 추가: 커스텀 백테스팅 라우트 >>>
+@app.route('/backtest', methods=['GET', 'POST'])
+def custom_backtest():
+    # 로그인한 사용자만 접근 가능하도록 설정 (선택 사항)
+    if not g.user:
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        tickers_str = request.form.get('tickers')
+        benchmark_ticker = request.form.get('benchmark', '069500.KS')
+        start_date = request.form.get('start_date')
+        end_date = request.form.get('end_date')
+
+        # 쉼표로 구분된 티커 문자열을 리스트로 변환하고 공백 제거
+        portfolio_tickers = [ticker.strip().upper() for ticker in tickers_str.split(',')]
+        
+        # 내 포트폴리오 백테스트 실행
+        my_backtest = quant_logic.run_simple_backtest(
+            tickers=portfolio_tickers,
+            start_date=start_date,
+            end_date=end_date,
+            name='My_Portfolio'
+        )
+        
+        if my_backtest is None:
+            return "포트폴리오 데이터 다운로드에 실패했습니다. 티커와 날짜를 다시 확인해주세요."
+
+        # 벤치마크 백테스트 실행
+        benchmark_backtest = quant_logic.run_simple_backtest(
+            tickers=[benchmark_ticker],
+            start_date=start_date,
+            end_date=end_date,
+            name='Benchmark'
+        )
+        
+        if benchmark_backtest is None:
+            return "벤치마크 데이터 다운로드에 실패했습니다. 티커와 날짜를 다시 확인해주세요."
+
+        # 결과 종합 및 그래프 생성
+        results = bt.run(my_backtest, benchmark_backtest)
+        
+        plot_fig = results.plot(title="커스텀 포트폴리오 vs 벤치마크", figsize=(12, 7))
+        plot_filename = f"custom_backtest_plot_{datetime.now().strftime('%Y%m%d%H%M%S')}.png"
+        plot_filepath = os.path.join('static', plot_filename)
+        plot_fig.get_figure().savefig(plot_filepath)
+        plt.close(plot_fig.get_figure())
+
+        # 템플릿에 전달할 통계 데이터 가공
+        stats = results.stats
+        stats_list = []
+        for col in stats.columns:
+            stat_data = stats[col]
+            stat_data['name'] = col
+            stats_list.append(stat_data)
+
+        print(f"백테스트 결과: {stats_list}")
+        return render_template('backtest_results.html',
+                               plot_filename=plot_filename,
+                               portfolio_tickers=portfolio_tickers,
+                               start_date=start_date,
+                               end_date=end_date,
+                               backtest_stats=stats_list
+                               )
+
+    return render_template('backtest_form.html')
 
 
 if __name__ == '__main__':

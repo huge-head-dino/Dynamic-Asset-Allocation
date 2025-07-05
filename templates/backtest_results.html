@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}커스텀 백테스트 결과{% endblock %}
+
+{% block content %}
+  <div class="container mt-5">
+    <h1 class="mb-4">커스텀 백테스트 결과</h1>
+    <p>
+      <strong>포트폴리오:</strong>
+      {{ portfolio_tickers|join(', ') }}<br>
+      <strong>기간:</strong>
+      {{ start_date }}
+      ~
+      {{ end_date }}
+    </p>
+    <hr>
+
+    <h2 class="mt-5">성과 요약</h2>
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead class="table-light">
+          <tr>
+            <th>전략명</th>
+            <th>시작일</th>
+            <th>종료일</th>
+            <th>연평균수익률(CAGR)</th>
+            <th>최대낙폭(MDD)</th>
+            <th>샤프지수</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for stat in backtest_stats %}
+            <tr>
+              <td>{{ stat['name'] }}</td>
+              <td>{{ stat['start'].strftime('%Y-%m-%d') }}</td>
+              <td>{{ stat['end'].strftime('%Y-%m-%d') }}</td>
+              <td>{{ "%.2f%%"|format(stat['cagr'] * 100) }}</td>
+              <td class="text-danger">{{ "%.2f%%"|format(stat['max_drawdown'] * 100) }}</td>
+              <td>{{ "%.2f"|format(stat['monthly_sharpe']) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="text-center my-4">
+      <h2>성과 그래프</h2>
+      <img src="{{ url_for('static', filename=plot_filename) }}" class="img-fluid border" alt="Backtest Plot">
+    </div>
+
+    <div class="text-center mt-4">
+      <a href="{{ url_for('custom_backtest') }}" class="btn btn-primary">새로운 백테스트 실행하기</a>
+    </div>
+  </div>
+{% endblock %}
