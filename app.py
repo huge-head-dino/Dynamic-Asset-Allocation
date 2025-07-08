@@ -6,6 +6,8 @@ import matplotlib
 import matplotlib.pyplot as plt
 import os
 import bt # 백테스팅을 위한 라이브러리
+import io
+from contextlib import redirect_stdout
 from datetime import datetime
 import requests 
 from dotenv import load_dotenv # .env 파일 로드를 위한 라이브러리
@@ -417,27 +419,44 @@ def custom_backtest():
         # 결과 종합 및 그래프 생성
         results = bt.run(my_backtest, benchmark_backtest)
         
+        print(f"Backtest Results: {results.stats}")
+        # <<< 핵심 변경: 상세 결과 데이터 추출 >>>
+        # 1. 상세 통계표 추출 및 가공
+        # 상세 통계표 추출 및 가공
+        stats_df = results.stats
+        print(f"Stats DataFrame: {stats_df}")
+        stats_html = stats_df.to_html(classes='table table-sm table-striped table-hover')
+        print(f"Stats HTML: {stats_html}")
+        
+        # <<< 핵심 변경 2: 월별 수익률표를 텍스트로 캡처 >>>
+        # StringIO 객체를 만들어, print 출력을 파일처럼 메모리에 저장할 준비
+        f = io.StringIO()
+        # redirect_stdout을 사용해, print의 출력이 화면 대신 f에 저장되도록 함
+        with redirect_stdout(f):
+            results.display_monthly_returns()
+        # f에 저장된 전체 텍스트를 문자열로 가져옴
+        monthly_returns_text = f.getvalue()      
+
+        # 거래 기록 추출 및 가공
+        # transactions_df = results.get_transactions()
+        # transactions_df.index = transactions_df.index.strftime('%Y-%m-%d')
+        # transactions_html = transactions_df.to_html(classes='table table-sm table-striped table-hover', float_format='%.2f')
+
+        # 그래프 생성
         plot_fig = results.plot(title="커스텀 포트폴리오 vs 벤치마크", figsize=(12, 7))
         plot_filename = f"custom_backtest_plot_{datetime.now().strftime('%Y%m%d%H%M%S')}.png"
         plot_filepath = os.path.join('static', plot_filename)
         plot_fig.get_figure().savefig(plot_filepath)
         plt.close(plot_fig.get_figure())
 
-        # 템플릿에 전달할 통계 데이터 가공
-        stats = results.stats
-        stats_list = []
-        for col in stats.columns:
-            stat_data = stats[col]
-            stat_data['name'] = col
-            stats_list.append(stat_data)
-
-        print(f"백테스트 결과: {stats_list}")
         return render_template('backtest_results.html',
-                               plot_filename=plot_filename,
                                portfolio_tickers=portfolio_tickers,
                                start_date=start_date,
                                end_date=end_date,
-                               backtest_stats=stats_list
+                               plot_filename=plot_filename,
+                               # 추출한 상세 결과들을 html로 전달
+                               stats_html=stats_html,
+                               monthly_returns_text=monthly_returns_text
                                )
 
     return render_template('backtest_form.html')
