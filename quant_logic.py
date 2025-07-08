@@ -5,6 +5,7 @@ from datetime import datetime
 import yfinance as yf
 import bt
 import matplotlib.pyplot as plt
+from functools import lru_cache # functools 라이브러리 추가
 
 
 # =============================================================================
@@ -230,3 +231,38 @@ def run_simple_backtest(tickers, start_date, end_date, name='my_strategy'):
     ])
     
     return bt.Backtest(strategy, data)
+
+
+@lru_cache(maxsize=1)
+def get_all_tickers_list():
+    """
+    KOSPI, KOSDAQ, ETF의 모든 종목 티커와 이름을 올바른 함수를 사용해 가져옵니다.
+    """
+    print("Fetching all stock and ETF tickers and names from pykrx...")
+    all_tickers_data = []
+    
+    # <<< 핵심 수정: 주식과 ETF를 구분하여 처리 >>>
+    
+    # 1. KOSPI와 KOSDAQ 주식 처리
+    for market in ["KOSPI", "KOSDAQ"]:
+        tickers = stock.get_market_ticker_list(market=market)
+        for ticker in tickers:
+            try:
+                # 주식용 이름 조회 함수 사용
+                name = stock.get_market_ticker_name(ticker)
+                all_tickers_data.append({'id': ticker, 'text': f"{name} ({ticker})"})
+            except:
+                continue
+
+    # 2. ETF 처리
+    etf_tickers = stock.get_etf_ticker_list()
+    for ticker in etf_tickers:
+        try:
+            # ETF용 이름 조회 함수 사용
+            name = stock.get_etf_ticker_name(ticker)
+            all_tickers_data.append({'id': ticker, 'text': f"{name} ({ticker})"})
+        except:
+            continue
+            
+    print(f"Finished fetching {len(all_tickers_data)} tickers.")
+    return all_tickers_data

@@ -7,16 +7,21 @@
     <h1 class="mb-4">커스텀 백테스트</h1>
     <p>원하는 종목, 벤치마크, 기간을 직접 설정하여 백테스팅을 실행합니다.</p>
     <hr>
-    <form method="post">
+    {% if error %}
+      <div class="alert alert-danger" role="alert">
+        {{ error }}
+      </div>
+    {% endif %}
+    <form method="post" id="backtest-form">
       <div class="mb-3">
-        <label for="tickers" class="form-label">종목 코드 (쉼표로 구분)</label>
-        <textarea class="form-control" id="tickers" name="tickers" rows="3" placeholder="예: 005930, 000660, 005380.KS" required="required"></textarea>
+        <label for="tickers" class="form-label">종목 선택 (이름 또는 코드로 검색)</label>
+        <select id="ticker-select" name="tickers" multiple="multiple" placeholder="종목을 검색하여 추가하세요..."></select>
         <div class="form-text">국내 주식은 종목 코드만 입력하세요. 해외 주식은 yfinance 티커(예: AAPL)를 입력하세요.</div>
       </div>
       <div class="row">
         <div class="col-md-4 mb-3">
-          <label for="benchmark" class="form-label">벤치마크 티커</label>
-          <input type="text" class="form-control" id="benchmark" name="benchmark" value="069500.KS">
+          <label for="benchmark-select" class="form-label">벤치마크 선택</label>
+          <select id="benchmark-select" name="benchmark" placeholder="벤치마크를 검색하세요..."></select>
         </div>
         <div class="col-md-4 mb-3">
           <label for="start_date" class="form-label">시작일</label>
@@ -27,7 +32,62 @@
           <input type="date" class="form-control" id="end_date" name="end_date" required="required">
         </div>
       </div>
-      <button type="submit" class="btn btn-primary mt-3">백테스트 실행</button>
+      <button type="submit" id="submit-btn-backtest" class="btn btn-primary mt-3">
+        <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+        <span class="button-text">백테스트 실행</span>
+      </button>
     </form>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // 서버에서 전체 종목 리스트를 한 번만 가져옵니다.
+      fetch('/api/tickers')
+        .then(response => response.json())
+        .then(options => {
+          // 포트폴리오 종목 선택기 초기화 (기존 코드)
+          new TomSelect('#ticker-select', {
+            valueField: 'id',
+            labelField: 'text',
+            searchField: ['text'],
+            options: options,
+            create: false,
+            plugins: ['remove_button'],
+            maxItems: 20
+          });
+
+          // <<< 핵심 변경 2: 벤치마크 선택기 초기화 >>>
+          const benchmarkSelect = new TomSelect('#benchmark-select', {
+            valueField: 'id',
+            labelField: 'text',
+            searchField: ['text'],
+            options: options, // 포트폴리오와 동일한 종목 리스트 사용
+            create: false,
+            maxItems: 1 // 벤치마크는 하나만 선택 가능
+          });
+
+          // 기본값으로 KODEX 200 (069500) 설정
+          benchmarkSelect.setValue('069500');
+        })
+        .catch(error => console.error('Error fetching tickers:', error));
+
+      // <<< 핵심 변경 3: 백테스트 실행 버튼을 위한 스피너 로직 추가 >>>
+      const backtestForm = document.getElementById('backtest-form');
+      const submitButton = document.getElementById('submit-btn-backtest');
+
+      backtestForm.addEventListener('submit', function () {
+        const spinner = submitButton.querySelector('.spinner-border');
+        const buttonText = submitButton.querySelector('.button-text');
+
+        // 버튼 비활성화 및 스피너 표시
+        submitButton.disabled = true;
+        spinner
+          .classList
+          .remove('d-none');
+        buttonText.textContent = '백테스팅 중...';
+      });
+    });
+  </script>
 {% endblock %}

@@ -6,7 +6,7 @@ import os
 
 # <<< 핵심 변경: 데이터베이스 파일 경로를 Persistent Disk 경로로 변경 >>>
 # Render의 Persistent Disk Mount Path와 동일해야 합니다.
-DB_PATH = '/var/data/quant_app.db'
+DB_PATH = '/tmp/data/quant_app.db'
 
 # 데이터베이스 디렉터리가 없으면 생성
 db_dir = os.path.dirname(DB_PATH)

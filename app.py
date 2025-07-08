@@ -1,5 +1,5 @@
 # app.py
-from flask import Flask, render_template, request, redirect, url_for, session, g
+from flask import Flask, render_template, request, redirect, url_for, session, g, jsonify
 import quant_logic
 import database
 import matplotlib
@@ -361,6 +361,14 @@ def compare():
     return render_template('compare_form.html')
 
 
+# <<< 핵심 변경 1: 전체 종목 리스트를 반환하는 API 라우트 추가 >>>
+@app.route('/api/tickers')
+def get_tickers():
+    # 로그인 여부와 상관없이 접근 가능하도록 g.user 체크 제거
+    tickers = quant_logic.get_all_tickers_list()
+    return jsonify(tickers)
+
+
 # <<< 핵심 기능 추가: 커스텀 백테스팅 라우트 >>>
 @app.route('/backtest', methods=['GET', 'POST'])
 def custom_backtest():
@@ -369,14 +377,17 @@ def custom_backtest():
         return redirect(url_for('login'))
 
     if request.method == 'POST':
-        tickers_str = request.form.get('tickers')
+        # <<< 핵심 변경 2: form에서 여러 개의 티커를 리스트로 받도록 수정 >>>
+        # 기존: tickers_str = request.form.get('tickers')
+        portfolio_tickers = request.form.getlist('tickers')
         benchmark_ticker = request.form.get('benchmark', '069500.KS')
+        print(f'Benchmark Ticker: {benchmark_ticker}')
         start_date = request.form.get('start_date')
         end_date = request.form.get('end_date')
 
-        # 쉼표로 구분된 티커 문자열을 리스트로 변환하고 공백 제거
-        portfolio_tickers = [ticker.strip().upper() for ticker in tickers_str.split(',')]
-        
+        if not portfolio_tickers:
+            return render_template('backtest_form.html', error="백테스트할 종목을 하나 이상 선택해주세요.")
+
         # 내 포트폴리오 백테스트 실행
         my_backtest = quant_logic.run_simple_backtest(
             tickers=portfolio_tickers,
