@@ -1,6 +1,6 @@
 # app.py
 from flask import Flask, render_template, request, redirect, url_for, session, g, jsonify
-import quant_logic
+import quant_logic, delete_old_plot
 import database
 import matplotlib
 import matplotlib.pyplot as plt
@@ -29,6 +29,10 @@ ADMIN_USER_ID = 4323738974 # 관리자 카카오 ID (예시로 사용, 실제 ID
 with app.app_context():
     database.init_db()
 
+# 파일을 삭제할 대상 디렉토리
+BACKTEST_DIRECTORY = "static"
+# 1일 이상 된 플롯 파일 삭제
+delete_old_plot.delete_old_plot_files(BACKTEST_DIRECTORY, days=1)
 
 # 모든 요청 전에 실행되어, 로그인된 사용자 정보를 g.user에 저장
 @app.before_request
@@ -437,6 +441,7 @@ def custom_backtest():
                                )
 
     return render_template('backtest_form.html')
+
 
 
 if __name__ == '__main__':

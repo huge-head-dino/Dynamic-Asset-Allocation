@@ -1,17 +1,7 @@
-from pykrx import stock
+import delete_old_plot
 
 
-all_tickers = []
-
-etf_tickers = stock.get_etf_ticker_list()
-
-for ticker in etf_tickers:
-    ticker_name = stock.get_etf_ticker_name(ticker)
-    all_tickers.append({
-        'ticker': ticker,
-        'name': ticker_name
-    })
-    print(f"ETF Ticker: {ticker}, Name: {ticker_name}")
-
-
-    
+# 파일을 삭제할 대상 디렉토리
+BACKTEST_DIRECTORY = "static"
+# 1일 이상 된 플롯 파일 삭제
+delete_old_plot.delete_old_plot_files(BACKTEST_DIRECTORY, days=1)
