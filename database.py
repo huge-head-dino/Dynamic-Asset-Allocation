@@ -2,13 +2,21 @@
 import sqlite3
 import pandas as pd
 from datetime import datetime
+import os
 
-DB_NAME = 'quant_app.db'
+# <<< 핵심 변경: 데이터베이스 파일 경로를 Persistent Disk 경로로 변경 >>>
+# Render의 Persistent Disk Mount Path와 동일해야 합니다.
+DB_PATH = '/var/data/quant_app.db'
+
+# 데이터베이스 디렉터리가 없으면 생성
+db_dir = os.path.dirname(DB_PATH)
+if not os.path.exists(db_dir):
+    os.makedirs(db_dir)
 
 
 def init_db():
     """데이터베이스와 테이블들을 초기화합니다."""
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     
     # 1. 분석 실행 기록을 저장할 테이블
@@ -80,7 +88,7 @@ def init_db():
 
 def save_results(base_date, ranking_df, backtest_results):
     """분석 결과를 데이터베이스에 저장합니다."""
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     
     cursor.execute("INSERT INTO runs (base_date) VALUES (?)", (base_date,))
@@ -114,7 +122,7 @@ def save_results(base_date, ranking_df, backtest_results):
 
 def get_results_by_run_id(run_id):
     """특정 실행 ID의 결과를 DB에서 조회합니다."""
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     
     rankings = pd.read_sql(f"SELECT * FROM rankings WHERE run_id = {run_id}", conn)
@@ -132,7 +140,7 @@ def get_results_by_run_id(run_id):
 
 def get_run_id_by_date(base_date):
     """특정 날짜의 가장 최근 실행 ID를 조회합니다."""
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("SELECT id FROM runs WHERE base_date = ? ORDER BY run_timestamp DESC LIMIT 1", (base_date,))
     result = cursor.fetchone()
@@ -145,7 +153,7 @@ def get_run_id_by_date(base_date):
 # <<< 핵심 변경: 사용자 관련 함수 추가 >>>
 def find_user_by_id(user_id):
     """사용자 ID로 사용자를 찾습니다."""
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     user = cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -155,7 +163,7 @@ def find_user_by_id(user_id):
 
 def create_or_update_application(user_info):
     """새로운 가입 신청을 생성하거나 기존 정보를 업데이트합니다."""
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     
     # 이미 신청 기록이 있는지 확인
@@ -194,7 +202,7 @@ def create_or_update_application(user_info):
 # <<< 핵심 변경: 관리자용 함수 추가 >>>
 def get_pending_applications():
     """'pending' 상태인 모든 가입 신청을 조회합니다."""
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     users = cursor.execute("SELECT * FROM users WHERE status = 'pending' ORDER BY created_at DESC").fetchall()
@@ -204,7 +212,7 @@ def get_pending_applications():
 
 def update_user_status(user_id, status):
     """특정 사용자의 가입 상태를 변경합니다."""
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("UPDATE users SET status = ? WHERE id = ?", (status, user_id))
     conn.commit()
