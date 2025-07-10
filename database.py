@@ -62,7 +62,8 @@ def init_db():
         end_date TEXT,
         cagr REAL,
         mdd REAL,
-        sharpe REAL,
+        total_return REAL,
+        ytd REAL,
         FOREIGN KEY (run_id) REFERENCES runs (id)
     )''')
     
@@ -110,10 +111,10 @@ def save_results(base_date, ranking_df, backtest_results):
         end_date_str = stat['end'].strftime('%Y-%m-%d')
 
         cursor.execute('''
-        INSERT INTO backtest_stats (run_id, strategy_name, start_date, end_date, cagr, mdd, sharpe)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        ''', (run_id, strategy_name, start_date_str, end_date_str, stat['cagr'], stat['max_drawdown'], stat['monthly_sharpe']))
-        
+        INSERT INTO backtest_stats (run_id, strategy_name, start_date, end_date, cagr, mdd, total_return, ytd)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (run_id, strategy_name, start_date_str, end_date_str, stat['cagr'], stat['max_drawdown'], stat['total_return'], stat['ytd']))
+
     conn.commit()
     conn.close()
     print(f"Run ID {run_id}의 결과가 데이터베이스에 저장되었습니다.")

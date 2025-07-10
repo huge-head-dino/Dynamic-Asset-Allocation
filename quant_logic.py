@@ -182,7 +182,7 @@ def create_rankings(base_date, top_n=30, value_weights=None, momentum_weights=No
 
 
 # run_full_analysis 함수도 반환되는 데이터의 컬럼명이 변경되었으므로 수정합니다.
-def run_full_analysis(base_date, top_n=30, backtest_n=5, value_weights=None, momentum_weights=None):
+def run_full_analysis(base_date, start_date, end_date, top_n=30, backtest_n=5, value_weights=None, momentum_weights=None):
     # create_rankings 함수가 이제 소문자 컬럼명을 가진 데이터프레임을 반환합니다.
     final_result_df, error_msg = create_rankings(base_date, top_n, value_weights=value_weights, momentum_weights=momentum_weights)
     if error_msg:
@@ -191,13 +191,12 @@ def run_full_analysis(base_date, top_n=30, backtest_n=5, value_weights=None, mom
     # 4단계: 백테스팅
     top_backtest_tickers = final_result_df.head(backtest_n).index.tolist()
     strategy_name = f'Final_Top_{backtest_n}_Strategy'
-    backtest = run_simple_backtest(top_backtest_tickers, name=strategy_name)
+    backtest = run_simple_backtest(top_backtest_tickers, start_date, end_date, name=strategy_name)
     
     benchmark_data = yf.download('069500.KS', start='2020-01-01', progress=False, auto_adjust=False)['Close'].dropna()
-    benchmark_bt = bt.Backtest(bt.Strategy('Benchmark', [bt.algos.RunOnce(), bt.algos.WeighEqually()]), pd.DataFrame(benchmark_data))
+    benchmark_bt = run_simple_backtest(['069500'], start_date, end_date, name='KOSPI200 Benchmark')  # KOSPI200 ETF를 벤치마크로 사용
     
-    # backtest_results = bt.run(backtest, benchmark_bt)
-    backtest_results = bt.run(backtest)
+    backtest_results = bt.run(backtest, benchmark_bt)
 
     # 5. 결과 반환
     return {

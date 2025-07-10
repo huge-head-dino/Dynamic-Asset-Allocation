@@ -71,6 +71,21 @@
         </div>
       </div>
 
+      <h5 class="mt-4">백테스팅 기간 설정</h5>
+      <p class="text-muted">
+        <small>벤치마크는 KOSPI 200으로 지정됩니다. 벤치마크를 변경하려면 커스텀 백테스트를 사용하세요.</small>
+      </p>
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <label for="start_date" class="form-label">시작일 (YYYYMMDD):</label>
+          <input type="date" class="form-control" id="start_date" name="start_date" placeholder="예: 20220102" required="required">
+        </div>
+        <div class="col-md-4">
+          <label for="end_date" class="form-label">종료일 (YYYYMMDD):</label>
+          <input type="date" class="form-control" id="end_date" name="end_date" placeholder="예: 20250630" required="required">
+        </div>
+      </div>
+
       <div class="row mb-3">
         <div class="col-md-4">
           <button type="submit" class="btn btn-primary mt-3">분석 실행</button>

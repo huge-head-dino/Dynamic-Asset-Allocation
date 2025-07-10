@@ -47,7 +47,7 @@
           <th>종료일</th>
           <th>연평균수익률(CAGR)</th>
           <th>최대낙폭(MDD)</th>
-          <th>샤프지수</th>
+          <th>Total Return</th>
         </tr>
       </thead>
       <tbody>
@@ -58,7 +58,7 @@
             <td>{{ stat.end_date }}</td>
             <td>{{ "%.2f%%"|format(stat.cagr * 100) }}</td>
             <td class="text-danger">{{ "%.2f%%"|format(stat.mdd * 100) }}</td>
-            <td>{{ "%.2f"|format(stat.sharpe) }}</td>
+            <td>{{ "%.2f%%"|format(stat.total_return *100) }}</td>
           </tr>
         {% endfor %}
       </tbody>

@@ -180,7 +180,9 @@ def reject_user(user_id):
 def analysis():
     if request.method == 'POST':
         base_date = request.form['base_date']
-        
+        start_date = request.form['start_date']
+        end_date = request.form['end_date']
+
         try:
             top_n = int(request.form['top_n'])
             backtest_n = int(request.form['backtest_n'])
@@ -229,7 +231,7 @@ def analysis():
                                     )
 
         # <<< 핵심 변경 2: 퀀트 분석 실행 시 weights 전달 >>>
-        results, error_msg = quant_logic.run_full_analysis(base_date, top_n, backtest_n, value_weights, momentum_weights)
+        results, error_msg = quant_logic.run_full_analysis(base_date, start_date, end_date, top_n, backtest_n, value_weights, momentum_weights)
         
         if error_msg:
             return f"오류 발생: {error_msg}. 이전 페이지로 돌아가 다시 시도해주세요."
@@ -379,8 +381,8 @@ def get_tickers():
 @app.route('/backtest', methods=['GET', 'POST'])
 def custom_backtest():
     # 로그인한 사용자만 접근 가능하도록 설정 (선택 사항)
-    if not g.user:
-        return redirect(url_for('login'))
+    # if not g.user:
+    #     return redirect(url_for('login'))
 
     if request.method == 'POST':
         # <<< 핵심 변경 2: form에서 여러 개의 티커를 리스트로 받도록 수정 >>>
