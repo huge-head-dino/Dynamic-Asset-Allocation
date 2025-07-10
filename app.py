@@ -254,12 +254,13 @@ def analysis():
         
         # 저장된 결과를 다시 DB에서 불러와서 화면에 표시
         display_data = database.get_results_by_run_id(run_id)
-        
+
         return render_template('results.html', 
                                 plot_filename=plot_filename,
                                 run_info=display_data['run_info'],
                                 rankings=display_data['rankings'],
-                                backtest_stats=display_data['backtest_stats']
+                                backtest_stats=display_data['backtest_stats'],
+                                backtest_n = backtest_n
                                 )
 
     return render_template('analysis.html')

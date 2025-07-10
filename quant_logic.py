@@ -193,7 +193,7 @@ def run_full_analysis(base_date, start_date, end_date, top_n=30, backtest_n=5, v
     strategy_name = f'Final_Top_{backtest_n}_Strategy'
     backtest = run_simple_backtest(top_backtest_tickers, start_date, end_date, name=strategy_name)
     
-    benchmark_data = yf.download('069500.KS', start='2020-01-01', progress=False, auto_adjust=False)['Close'].dropna()
+    # benchmark_data = yf.download('069500.KS', start='2020-01-01', progress=False, auto_adjust=False)['Close'].dropna()
     benchmark_bt = run_simple_backtest(['069500'], start_date, end_date, name='KOSPI200 Benchmark')  # KOSPI200 ETF를 벤치마크로 사용
     
     backtest_results = bt.run(backtest, benchmark_bt)
