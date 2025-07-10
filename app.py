@@ -378,6 +378,16 @@ def get_tickers():
     return jsonify(tickers)
 
 
+# <<< 핵심 변경 1: 포트폴리오 티커를 반환하는 API 라우트 추가 >>>
+@app.route('/api/portfolio/<int:portfolio_id>')
+def get_portfolio(portfolio_id):
+    if not g.user:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    tickers = database.get_portfolio_tickers(portfolio_id, g.user['id'])
+    return jsonify(tickers)
+
+
 # <<< 핵심 기능 추가: 커스텀 백테스팅 라우트 >>>
 @app.route('/backtest', methods=['GET', 'POST'])
 def custom_backtest():
@@ -464,6 +474,33 @@ def custom_backtest():
 
     return render_template('backtest_form.html')
 
+
+@app.route('/portfolios', methods=['GET', 'POST'])
+def manage_portfolios():
+    if not g.user:
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        # 새 포트폴리오 저장 로직
+        portfolio_name = request.form.get('portfolio_name')
+        tickers = request.form.getlist('tickers')
+        if portfolio_name and tickers:
+            database.save_portfolio(g.user['id'], portfolio_name, tickers)
+        return redirect(url_for('manage_portfolios'))
+    
+    # GET 요청: 저장된 포트폴리오 목록을 불러와서 페이지 렌더링
+    user_portfolios = database.get_user_portfolios(g.user['id'])
+    return render_template('portfolios.html', portfolios=user_portfolios)
+
+
+@app.route('/portfolios/delete/<int:portfolio_id>', methods=['POST'])
+def delete_portfolio(portfolio_id):
+    if not g.user:
+        return redirect(url_for('login'))
+    
+    # 여기에 portfolio_id가 현재 로그인한 유저의 것인지 확인하는 로직 추가 필요 (보안 강화)
+    database.delete_portfolio(portfolio_id, g.user['id']) # delete_portfolio 함수는 새로 만들어야 함
+    return redirect(url_for('manage_portfolios'))
 
 
 if __name__ == '__main__':

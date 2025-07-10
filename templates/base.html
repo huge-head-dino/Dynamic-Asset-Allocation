@@ -40,7 +40,33 @@
             <li class="nav-item">
               <a class="nav-link" href="{{ url_for('custom_backtest') }}">커스텀 백테스트</a>
             </li>
-            <!-- {% if g.user %} <li class="nav-item dropdown"> <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false"> <img src="{{ g.user.profile_image }}" width="24" height="24" class="rounded-circle me-1" alt="profile"> {{ g.user.nickname }}님 </a> <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown"> {% if g.user.id == 4323738974 %} <li> <a class="dropdown-item" href="{{ url_for('admin_page') }}">관리자</a> </li> {% endif %} <li> <a class="dropdown-item" href="{{ url_for('logout') }}">로그아웃</a> </li> </ul> </li> {% else %} <li class="nav-item"> <a href="{{ url_for('login') }}"> <img src="static/kakao_login_medium.png" width="75" alt="카카오 로그인"/> </a> </li> {% endif %} -->
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('manage_portfolios') }}">포트폴리오 관리</a>
+            </li>
+            {% if g.user %}
+              <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <img src="{{ g.user.profile_image }}" width="24" height="24" class="rounded-circle me-1" alt="profile">
+                  {{ g.user.nickname }}님
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                  {% if g.user.id == 4323738974 %}
+                    <li>
+                      <a class="dropdown-item" href="{{ url_for('admin_page') }}">관리자</a>
+                    </li>
+                  {% endif %}
+                  <li>
+                    <a class="dropdown-item" href="{{ url_for('logout') }}">로그아웃</a>
+                  </li>
+                </ul>
+              </li>
+            {% else %}
+              <li class="nav-item">
+                <a href="{{ url_for('login') }}">
+                  <img src="static/kakao_login_medium.png" width="75" alt="카카오 로그인"/>
+                </a>
+              </li>
+            {% endif %}
           </ul>
         </div>
       </div>

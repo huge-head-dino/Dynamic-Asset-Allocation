@@ -81,7 +81,27 @@ def init_db():
         status TEXT NOT NULL DEFAULT 'pending', -- 'pending', 'approved', 'rejected'
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )''')
+
+    # <<< 핵심 변경 1: portfolios, portfolio_items 테이블 추가 >>>
+    # 포트폴리오의 제목을 저장하는 테이블
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS portfolios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users (id)
+    )''')
     
+    # 포트폴리오에 속한 개별 종목 티커를 저장하는 테이블
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS portfolio_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        portfolio_id INTEGER NOT NULL,
+        ticker_code TEXT NOT NULL,
+        FOREIGN KEY (portfolio_id) REFERENCES portfolios (id)
+    )''')
+
     conn.commit()
     conn.close()
     print("데이터베이스가 초기화되었습니다.")
@@ -216,5 +236,82 @@ def update_user_status(user_id, status):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("UPDATE users SET status = ? WHERE id = ?", (status, user_id))
+    conn.commit()
+    conn.close()
+
+
+# <<< 핵심 변경 2: 포트폴리오 관리 함수 추가 >>>
+def save_portfolio(user_id, portfolio_name, tickers):
+    """사용자의 포트폴리오를 저장합니다."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    # 1. portfolios 테이블에 포트폴리오 이름 저장
+    cursor.execute("INSERT INTO portfolios (user_id, name) VALUES (?, ?)", (user_id, portfolio_name))
+    portfolio_id = cursor.lastrowid
+    
+    # 2. portfolio_items 테이블에 각 티커 저장
+    for ticker in tickers:
+        cursor.execute("INSERT INTO portfolio_items (portfolio_id, ticker_code) VALUES (?, ?)", (portfolio_id, ticker))
+        
+    conn.commit()
+    conn.close()
+
+def get_user_portfolios(user_id):
+    """특정 사용자의 모든 포트폴리오 목록을 가져옵니다."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    portfolios = cursor.execute("SELECT * FROM portfolios WHERE user_id = ? ORDER BY created_at DESC", (user_id,)).fetchall()
+    conn.close()
+    return [dict(p) for p in portfolios]
+
+
+def get_portfolio_tickers(portfolio_id, user_id):
+    """특정 포트폴리오에 속한 티커 리스트를 가져옵니다. (보안을 위해 user_id도 확인)"""
+    conn = sqlite3.connect(DB_PATH)
+    # 포트폴리오가 현재 사용자의 것인지 먼저 확인
+    p_cursor = conn.cursor()
+    portfolio = p_cursor.execute("SELECT id FROM portfolios WHERE id = ? AND user_id = ?", (portfolio_id, user_id)).fetchone()
+    
+    if not portfolio:
+        conn.close()
+        return []
+
+    # 해당 포트폴리오의 티커들을 가져옴
+    t_cursor = conn.cursor()
+    tickers = t_cursor.execute("SELECT ticker_code FROM portfolio_items WHERE portfolio_id = ?", (portfolio_id,)).fetchall()
+    conn.close()
+    return [t[0] for t in tickers]
+
+
+def delete_portfolio(portfolio_id, user_id):
+    """
+    특정 포트폴리오와 그에 속한 모든 종목을 DB에서 삭제합니다.
+    사용자 ID를 함께 확인하여, 자신의 포트폴리오만 삭제할 수 있도록 합니다.
+    """
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    # 1. 포트폴리오가 현재 로그인한 사용자의 소유인지 확인 (보안)
+    portfolio = cursor.execute(
+        "SELECT id FROM portfolios WHERE id = ? AND user_id = ?",
+        (portfolio_id, user_id)
+    ).fetchone()
+
+    # 소유자가 아니거나 포트폴리오가 없으면 아무 작업도 하지 않고 종료
+    if not portfolio:
+        print(f"Warning: User {user_id} attempted to delete portfolio {portfolio_id} without ownership.")
+        conn.close()
+        return
+
+    # 2. portfolio_items 테이블에서 해당 포트폴리오에 속한 모든 종목들을 먼저 삭제
+    cursor.execute("DELETE FROM portfolio_items WHERE portfolio_id = ?", (portfolio_id,))
+    print(f"Deleted items for portfolio ID: {portfolio_id}")
+
+    # 3. portfolios 테이블에서 포트폴리오 자체를 삭제
+    cursor.execute("DELETE FROM portfolios WHERE id = ?", (portfolio_id,))
+    print(f"Deleted portfolio with ID: {portfolio_id}")
+
+    # 변경사항 저장 및 연결 종료
     conn.commit()
     conn.close()

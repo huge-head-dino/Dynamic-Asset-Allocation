@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}포트폴리오 관리{% endblock %}
+{% block content %}
+  <div class="container mt-4">
+    <div class="row">
+      <div class="col-lg-5">
+        <h2>새 포트폴리오 등록</h2>
+        <hr>
+        <form method="post">
+          <div class="mb-3">
+            <label for="portfolio_name" class="form-label">포트폴리오 이름</label>
+            <input type="text" class="form-control" id="portfolio_name" name="portfolio_name" required="required">
+          </div>
+          <div class="mb-3">
+            <label for="ticker-select" class="form-label">종목 선택</label>
+            <select id="ticker-select" name="tickers" multiple="multiple" placeholder="종목을 검색하여 추가하세요..." required="required"></select>
+          </div>
+          <button type="submit" class="btn btn-primary">포트폴리오 저장</button>
+        </form>
+      </div>
+
+      <div class="col-lg-7">
+        <h2>내 포트폴리오 목록</h2>
+        <hr>
+        <div class="list-group">
+          {% for p in portfolios %}
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <h5 class="mb-1">{{ p.name }}</h5>
+                <small>{{ p.created_at[:10] }}
+                  등록</small>
+              </div>
+              <form method="post" action="{{ url_for('delete_portfolio', portfolio_id=p.id) }}" onsubmit="return confirm('정말 이 포트폴리오를 삭제하시겠습니까?');">
+                <button type="submit" class="btn btn-outline-danger btn-sm">삭제</button>
+              </form>
+            </div>
+          {% else %}
+            <div class="list-group-item">저장된 포트폴리오가 없습니다.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script>
+    // 커스텀 백테스트 페이지의 Tom-Select JS 코드와 동일
+    document.addEventListener("DOMContentLoaded", function () {
+      fetch('/api/tickers')
+        .then(response => response.json())
+        .then(options => {
+          new TomSelect('#ticker-select', {
+            valueField: 'id',
+            labelField: 'text',
+            searchField: ['text'],
+            options: options,
+            create: false,
+            plugins: ['remove_button'],
+            maxItems: 20
+          });
+        });
+    });
+  </script>
+{% endblock %}
