@@ -123,24 +123,6 @@ def score_momentum(tickers, momentum_weights=None):
 
 
 # =============================================================================
-# 4단계: 백테스팅
-# =============================================================================
-def run_simple_backtest(tickers, start_date='2022-01-01', name='my_strategy'):
-    print(f"\n--- 4단계: 백테스팅 시작 (대상: {name}) ---")
-    yf_tickers = [f"{ticker}.KS" for ticker in tickers]
-    data = yf.download(yf_tickers, start=start_date, progress=False)['Close'].dropna()
-
-    strategy = bt.Strategy(name, [
-        bt.algos.RunMonthly(),
-        bt.algos.SelectAll(),
-        bt.algos.WeighEqually(),
-        bt.algos.Rebalance()
-    ])
-    
-    return bt.Backtest(strategy, data)
-
-
-# =============================================================================
 # 메인 로직
 # =============================================================================
 def create_rankings(base_date, top_n=30, value_weights=None, momentum_weights=None):
@@ -207,6 +189,7 @@ def run_full_analysis(base_date, start_date, end_date, top_n=30, backtest_n=5, v
     }, None
 
 
+
 # run_simple_backtest 함수의 매개변수 수정
 def run_simple_backtest(tickers, start_date, end_date, name='my_strategy'):
     print(f"\n--- 백테스팅 실행 (대상: {name}, 기간: {start_date} ~ {end_date}) ---")
@@ -265,3 +248,39 @@ def get_all_tickers_list():
             
     print(f"Finished fetching {len(all_tickers_data)} tickers.")
     return all_tickers_data
+
+
+def get_ticker_details(tickers):
+    """
+    티커 코드 리스트를 받아, 주식과 ETF를 구분하여
+    올바른 이름 정보가 포함된 딕셔너리 리스트를 반환합니다.
+    """
+    print(f"Fetching details for {len(tickers)} tickers...")
+    details = []
+    
+    # <<< 핵심 수정: 전체 ETF 리스트를 미리 가져와서 set으로 만들어 빠른 조회를 준비 >>>
+    try:
+        etf_ticker_set = set(stock.get_etf_ticker_list())
+    except Exception as e:
+        print(f"Error fetching ETF list: {e}")
+        etf_ticker_set = set()
+
+    for ticker in tickers:
+        name = "Unknown" # 기본값 설정
+        try:
+            # <<< 핵심 수정: 티커가 ETF 리스트에 있는지 확인 >>>
+            if ticker in etf_ticker_set:
+                # ETF이면 ETF 전용 이름 조회 함수 사용
+                name = stock.get_etf_ticker_name(ticker)
+            else:
+                # ETF가 아니면 일반 주식 이름 조회 함수 사용
+                name = stock.get_market_ticker_name(ticker)
+        except Exception as e:
+             print(f"Could not get name for ticker {ticker}: {e}")
+             # 이름을 못찾아도 티커 코드를 이름으로 사용하도록 설정 (선택 사항)
+             name = ticker
+             
+        details.append({'code': ticker, 'name': name})
+        
+    print("Finished fetching details.")
+    return details

@@ -284,12 +284,25 @@ def get_portfolio_tickers(portfolio_id, user_id):
     return [t[0] for t in tickers]
 
 
+def get_portfolio_by_id(portfolio_id, user_id):
+    """ID로 특정 포트폴리오 정보를 가져옵니다."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    portfolio = cursor.execute(
+        "SELECT * FROM portfolios WHERE id = ? AND user_id = ?",
+        (portfolio_id, user_id)
+    ).fetchone()
+    conn.close()
+    return dict(portfolio) if portfolio else None
+
+
 def delete_portfolio(portfolio_id, user_id):
     """
     특정 포트폴리오와 그에 속한 모든 종목을 DB에서 삭제합니다.
     사용자 ID를 함께 확인하여, 자신의 포트폴리오만 삭제할 수 있도록 합니다.
     """
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
     # 1. 포트폴리오가 현재 로그인한 사용자의 소유인지 확인 (보안)
@@ -315,3 +328,35 @@ def delete_portfolio(portfolio_id, user_id):
     # 변경사항 저장 및 연결 종료
     conn.commit()
     conn.close()
+
+
+def update_portfolio_items(portfolio_id, user_id, new_tickers):
+    """
+    기존 포트폴리오의 종목들을 새로운 리스트로 교체(업데이트)합니다.
+    보안을 위해 user_id를 함께 확인합니다.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    # 1. 포트폴리오가 현재 로그인한 사용자의 소유인지 확인
+    portfolio = cursor.execute(
+        "SELECT id FROM portfolios WHERE id = ? AND user_id = ?",
+        (portfolio_id, user_id)
+    ).fetchone()
+
+    if not portfolio:
+        print(f"Warning: User {user_id} attempted to update portfolio {portfolio_id} without ownership.")
+        conn.close()
+        return False
+
+    # 2. 해당 포트폴리오의 기존 종목들을 모두 삭제
+    cursor.execute("DELETE FROM portfolio_items WHERE portfolio_id = ?", (portfolio_id,))
+    
+    # 3. 새로운 종목 리스트를 다시 삽입
+    for ticker in new_tickers:
+        cursor.execute("INSERT INTO portfolio_items (portfolio_id, ticker_code) VALUES (?, ?)", (portfolio_id, ticker))
+
+    conn.commit()
+    conn.close()
+    print(f"Portfolio ID {portfolio_id} has been updated with new tickers.")
+    return True

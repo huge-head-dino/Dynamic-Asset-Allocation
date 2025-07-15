@@ -15,7 +15,7 @@
             <label for="ticker-select" class="form-label">종목 선택</label>
             <select id="ticker-select" name="tickers" multiple="multiple" placeholder="종목을 검색하여 추가하세요..." required="required"></select>
           </div>
-          <button type="submit" class="btn btn-primary">포트폴리오 저장</button>
+          <button type="submit" class="btn btn-primary mb-4">포트폴리오 저장</button>
         </form>
       </div>
 
@@ -30,12 +30,16 @@
                 <small>{{ p.created_at[:10] }}
                   등록</small>
               </div>
-              <form method="post" action="{{ url_for('delete_portfolio', portfolio_id=p.id) }}" onsubmit="return confirm('정말 이 포트폴리오를 삭제하시겠습니까?');">
-                <button type="submit" class="btn btn-outline-danger btn-sm">삭제</button>
-              </form>
+              <div class="d-flex gap-2">
+                <a href="{{ url_for('edit_portfolio', portfolio_id=p.id) }}" class="btn btn-outline-primary btn-sm">수정</a>
+                <form method="post" action="{{ url_for('delete_portfolio', portfolio_id=p.id) }}" onsubmit="return confirm('정말 이 포트폴리오를 삭제하시겠습니까?');">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">삭제</button>
+                </form>
+              </div>
             </div>
           {% else %}
-            <div class="list-group-item">저장된 포트폴리오가 없습니다.</div>
+            <div class="list-group-item">저장된 포트폴리오가 없습니다.
+            </div>
           {% endfor %}
         </div>
       </div>

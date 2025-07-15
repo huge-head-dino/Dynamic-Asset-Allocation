@@ -503,6 +503,47 @@ def delete_portfolio(portfolio_id):
     return redirect(url_for('manage_portfolios'))
 
 
+@app.route('/portfolio/edit/<int:portfolio_id>', methods=['GET', 'POST'])
+def edit_portfolio(portfolio_id):
+    """포트폴리오 상세 보기 및 수정 페이지"""
+    if not g.user:
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        # <<< 핵심 변경 1: 수정된 포트폴리오 저장 로직 >>>
+        
+        # 1. '유지'하기로 선택된 기존 종목들을 가져옴 (체크박스)
+        kept_tickers = request.form.getlist('kept_tickers')
+        
+        # 2. '추가'하기로 선택된 새로운 종목들을 가져옴 (Tom-Select)
+        new_tickers_to_add = request.form.getlist('new_tickers')
+        
+        # 3. 두 리스트를 합치고 중복 제거
+        final_tickers = sorted(list(set(kept_tickers + new_tickers_to_add)))
+        
+        # 4. DB 업데이트
+        if final_tickers:
+            database.update_portfolio_items(portfolio_id, g.user['id'], final_tickers)
+        else:
+            # 모든 종목을 삭제한 경우도 처리
+            database.update_portfolio_items(portfolio_id, g.user['id'], [])
+
+        return redirect(url_for('manage_portfolios'))
+
+    # <<< 핵심 변경 2: GET 요청 시, 종목 상세 정보를 템플릿에 전달 >>>
+    portfolio_info = database.get_portfolio_by_id(portfolio_id, g.user['id'])
+    if not portfolio_info:
+        return "포트폴리오를 찾을 수 없거나 접근 권한이 없습니다.", 404
+
+    current_tickers = database.get_portfolio_tickers(portfolio_id, g.user['id'])
+    # 이름 정보를 포함한 상세 리스트로 변환
+    ticker_details = quant_logic.get_ticker_details(current_tickers)
+    
+    return render_template('edit_portfolio.html', 
+                           portfolio=portfolio_info,
+                           ticker_details=ticker_details)
+
+
 if __name__ == '__main__':
     # static 폴더가 없으면 생성
     if not os.path.exists('static'):

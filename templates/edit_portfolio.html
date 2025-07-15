@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}포트폴리오 수정{% endblock %}
+
+{% block content %}
+  <div class="container mt-4">
+    <h1 class="mb-4">포트폴리오 수정:
+      <span class="text-primary">{{ portfolio.name }}</span></h1>
+    <hr>
+    <form method="post">
+      <div class="row">
+        <div class="col-lg-6 mb-4">
+          <h4>현재 포트폴리오 종목</h4>
+          <p class="text-muted">
+            <small>유지할 종목만 체크된 상태로 두세요. 체크를 해제하면 삭제됩니다.</small>
+          </p>
+          <div class="list-group" style="max-height: 300px; overflow-y: auto;">
+            {% for item in ticker_details %}
+              <label class="list-group-item">
+                <input class="form-check-input me-1" type="checkbox" value="{{ item.code }}" name="kept_tickers" checked="checked">
+                {{ item.name }}
+                ({{ item.code }})
+              </label>
+            {% else %}
+              <div class="list-group-item">포함된 종목이 없습니다.</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <h4>신규 종목 추가</h4>
+          <p class="text-muted">
+            <small>아래에서 종목을 검색하여 포트폴리오에 추가할 수 있습니다.</small>
+          </p>
+          <select id="ticker-select" name="new_tickers" multiple="multiple" placeholder="종목을 검색하여 추가하세요..."></select>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <button type="submit" class="btn btn-primary">수정 완료</button>
+        <a href="{{ url_for('manage_portfolios') }}" class="btn btn-secondary">취소</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    // 이 페이지의 Tom-Select는 미리 선택할 값이 없으므로 로직이 매우 간단해집니다.
+    document.addEventListener("DOMContentLoaded", function () {
+      fetch('/api/tickers')
+        .then(response => response.json())
+        .then(options => {
+          new TomSelect('#ticker-select', {
+            valueField: 'id',
+            labelField: 'text',
+            searchField: ['text'],
+            options: options,
+            create: false,
+            plugins: ['remove_button'],
+            maxItems: 20
+          });
+        })
+        .catch(error => console.error('Error fetching tickers:', error));
+    });
+  </script>
+{% endblock %}
