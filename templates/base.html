@@ -41,6 +41,9 @@
               <a class="nav-link" href="{{ url_for('custom_backtest') }}">커스텀 백테스트</a>
             </li>
             <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('strategy') }}">배분 전략</a>
+            </li>            
+            <li class="nav-item">
               <a class="nav-link" href="{{ url_for('manage_portfolios') }}">포트폴리오 관리</a>
             </li>
             {% if g.user %}

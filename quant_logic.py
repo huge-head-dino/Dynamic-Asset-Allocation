@@ -6,6 +6,8 @@ import yfinance as yf
 import bt
 import matplotlib.pyplot as plt
 from functools import lru_cache # functools 라이브러리 추가
+import custom_backtest_engine
+import os
 
 
 # =============================================================================
@@ -76,6 +78,7 @@ def screen_value_stocks(base_date=None, top_n=30, weights=None):
         result = df.sort_values(by='Value_Rank')
         print(f"가치 평가 완료. 상위 {top_n}개 종목 선정.")
         return result.head(top_n)
+    
     except Exception as e:
         print(f"가치 평가 중 오류 발생: {e}")
         return None
@@ -284,3 +287,59 @@ def get_ticker_details(tickers):
         
     print("Finished fetching details.")
     return details
+
+
+# =================================================================================
+# 자산배분 전략 비교
+# =================================================================================
+def run_multi_backtests(tickers, strategy_types, time_types, start_date, end_date):
+    """
+    여러 자산배분 전략을 비교하는 백테스트를 실행합니다.
+    """
+    if strategy_types is None:
+        strategy_types = ['EW', 'VT', 'CVT']
+    
+    results = []
+
+    # ① 다중 티커 다운로드
+    yf_tickers = [f"{ticker}.KS" for ticker in tickers]
+    data = yf.download(
+        yf_tickers,
+        start=start_date,
+        end=end_date,
+        actions=False,         # 배당/액면분할 제외
+        auto_adjust=False,     # 조정가 적용 안 함
+        threads=True
+    )
+
+    # ② ‘Close’ 만 추출 → 열 전개
+    close = data['Close']
+    close.ffill(inplace=True)
+
+    # ③ 주간(W‑SUN) 종가
+    df = close.resample('W').last()
+
+    # 엔진 초기화
+    engine = custom_backtest_engine.PortOptimPy(df)
+
+    for strategy in strategy_types:
+        for time_type in time_types:
+            print(f"\n--- 백테스트 실행: {strategy}, {time_type} 전략 ({start_date} ~ {end_date}) ---")
+            res = engine.run(cs_model=strategy, ts_model=time_type, cost=0.0005)
+            qs_file_name = strategy + '_' + time_type + '_report.html'  # 리포트 파일 이름
+            qs_file_name = os.path.join('static', qs_file_name)
+
+            port_weights = res[0]
+            port_asset_rets = res[1]
+            port_rets = res[2]
+
+            # 백테스팅 결과 시각화
+            engine.performance_analytics(port_weights, port_asset_rets, port_rets, qs_file_name, qs_report=True)
+            # 결과를 딕셔너리에 저장
+   
+            if res is not None:
+                results.append(qs_file_name)
+    
+    return results
+
+

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}자산 배분 전략 비교{% endblock %}
+
+{% block content %}
+  <div class="container mt-5">
+    <h1 class="mb-4">자산 배분 전략 비교</h1>
+    <p>원하는 종목, 벤치마크, 기간을 직접 설정하여 백테스팅을 실행합니다.</p>
+    <hr>
+    {% if error %}
+      <div class="alert alert-danger" role="alert">
+        {{ error }}
+      </div>
+    {% endif %}
+    <form method="post" id="backtest-form">
+      <div class="mb-3">
+        <label for="tickers" class="form-label">종목 선택 (이름 또는 코드로 검색)</label>
+        <select id="ticker-select" name="tickers" multiple="multiple" placeholder="종목을 검색하여 추가하세요..."></select>
+        <div class="form-text">국내 주식은 종목 코드만 입력하세요. 해외 주식은 yfinance 티커(예: AAPL)를 입력하세요.</div>
+      </div>
+      <div class="row">
+        <div class="mb-3">
+          <label class="form-label">포트폴리오 구성 전략 - 횡적배분 (다중 선택 가능)</label>
+          <div class="p-3 border rounded">
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_type" id="strategy_ew" value="EW" checked="checked">
+              <label class="form-check-label" for="strategy_ew">동일 가중 (EW)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_type" id="strategy_msr" value="MSR">
+              <label class="form-check-label" for="strategy_msr">Maximum Sharpe Ration (MSR)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_type" id="strategy_gmv" value="GMV">
+              <label class="form-check-label" for="strategy_gmv">Global Minimum Variance (GMV)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_type" id="strategy_mdp" value="MDP">
+              <label class="form-check-label" for="strategy_mdp">Most Diversified Portfolio (MDP)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_type" id="strategy_rp" value="RP">
+              <label class="form-check-label" for="strategy_rp">Risk Parity (RP)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_type" id="strategy_emw" value="EMW">
+              <label class="form-check-label" for="strategy_emw">Efficient Mean-variance (EMW)</label>
+            </div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">포트폴리오 구성 전략 - 종적배분 (다중 선택 가능)</label>
+          <div class="p-3 border rounded">
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_time" id="time_vt" value="VT" checked="checked">
+              <label class="form-check-label" for="time_vt">Volatility Targeting (VT)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_time" id="time_cvt" value="CVT">
+              <label class="form-check-label" for="time_cvt">Conditional Volatility (CVT)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_time" id="time_kl" value="KL">
+              <label class="form-check-label" for="time_kl">Kelly Criterion (KL)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="strategy_time" id="time_cppi" value="CPPI">
+              <label class="form-check-label" for="time_cppi">Constant Proportion Portfolio Insurance (CPPI)</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label for="start_date" class="form-label">시작일</label>
+          <input type="date" class="form-control" id="start_date" name="start_date" value="2020-01-01" required="required">
+        </div>
+        <div class="col-md-4 mb-3">
+          <label for="end_date" class="form-label">종료일</label>
+          <input type="date" class="form-control" id="end_date" name="end_date" value="{{ now_date }}" required="required">
+        </div>
+      </div>
+      <button type="submit" id="submit-btn-backtest" class="btn btn-primary mt-3">
+        <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+        <span class="button-text">전략 비교 실행</span>
+      </button>
+    </form>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // 서버에서 전체 종목 리스트를 한 번만 가져옵니다.
+      fetch('/api/tickers')
+        .then(response => response.json())
+        .then(options => {
+          // 포트폴리오 종목 선택기 초기화 (기존 코드)
+          new TomSelect('#ticker-select', {
+            valueField: 'id',
+            labelField: 'text',
+            searchField: ['text'],
+            options: options,
+            create: false,
+            plugins: ['remove_button'],
+            maxItems: 20
+          });
+
+          // <<< 핵심 변경 2: 벤치마크 선택기 초기화 >>>
+          const benchmarkSelect = new TomSelect('#benchmark-select', {
+            valueField: 'id',
+            labelField: 'text',
+            searchField: ['text'],
+            options: options, // 포트폴리오와 동일한 종목 리스트 사용
+            create: false,
+            maxItems: 1 // 벤치마크는 하나만 선택 가능
+          });
+
+          // 기본값으로 KODEX 200 (069500) 설정
+          benchmarkSelect.setValue('069500');
+        })
+        .catch(error => console.error('Error fetching tickers:', error));
+
+      // <<< 핵심 변경 3: 백테스트 실행 버튼을 위한 스피너 로직 추가 >>>
+      const backtestForm = document.getElementById('backtest-form');
+      const submitButton = document.getElementById('submit-btn-backtest');
+
+      backtestForm.addEventListener('submit', function () {
+        const spinner = submitButton.querySelector('.spinner-border');
+        const buttonText = submitButton.querySelector('.button-text');
+
+        // 버튼 비활성화 및 스피너 표시
+        submitButton.disabled = true;
+        spinner
+          .classList
+          .remove('d-none');
+        buttonText.textContent = '백테스팅 중...';
+      });
+    });
+  </script>
+{% endblock %}

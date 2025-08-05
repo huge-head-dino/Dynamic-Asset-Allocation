@@ -471,8 +471,50 @@ def custom_backtest():
                                stats_html=stats_html,
                                monthly_returns_text=monthly_returns_text
                                )
+    # GET 요청 시, 오늘 날짜를 미리 계산해서 전달
+    now_date = datetime.now().strftime('%Y-%Y-%m-%d')
+    return render_template('backtest_form.html', now_date=now_date)
 
-    return render_template('backtest_form.html')
+
+@app.route('/strategy', methods=['GET', 'POST'])
+def strategy():
+    # 로그인한 사용자만 접근 가능하도록 설정 (선택 사항)
+    # if not g.user:
+    #     return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        # <<< 핵심 변경 2: form에서 여러 개의 티커를 리스트로 받도록 수정 >>>
+        portfolio_tickers = request.form.getlist('tickers')
+        strategy_types = request.form.getlist('strategy_type')
+        time_types = request.form.getlist('strategy_time')
+        start_date = request.form.get('start_date')
+        end_date = request.form.get('end_date')
+
+        if not portfolio_tickers:
+            return render_template('backtest_form.html', error="백테스트할 종목을 하나 이상 선택해주세요.")
+        if not strategy_types:
+            return render_template('backtest_form.html', error="하나 이상의 전략을 선택해주세요.")
+        if not time_types:
+            return render_template('backtest_form.html', error="하나 이상의 기간 배분 전략을 선택해주세요.")
+        
+        result_files = quant_logic.run_multi_backtests(
+            tickers=portfolio_tickers,
+            strategy_types=strategy_types,
+            time_types=time_types,
+            start_date=start_date,
+            end_date=end_date,
+        )
+
+        if result_files is None:
+            return "포트폴리오 데이터 다운로드에 실패했습니다. 티커와 날짜를 다시 확인해주세요."
+        else:
+            no_files = len(result_files)
+
+        return render_template('strategy_results.html', result_files=result_files, no_files=no_files, start_date=start_date, end_date=end_date, portfolio_tickers=portfolio_tickers )
+
+    # GET 요청 시, 오늘 날짜를 미리 계산해서 전달
+    now_date = datetime.now().strftime('%Y-%Y-%m-%d')
+    return render_template('strategy_form.html', now_date=now_date)
 
 
 @app.route('/portfolios', methods=['GET', 'POST'])
