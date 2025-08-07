@@ -25,7 +25,8 @@ app.secret_key = os.getenv('FLASK_SECRET_KEY')
 KAKAO_CLIENT_ID = os.getenv('KAKAO_CLIENT_ID')
 KAKAO_SECRET_KEY = os.getenv('KAKAO_SECRET_KEY')
 KAKAO_REDIRECT_URI = os.getenv('KAKAO_REDIRECT_URI')
-ADMIN_USER_ID = 4323738974 # 관리자 카카오 ID (예시로 사용, 실제 ID로 변경 필요)
+ADMIN_USER1 = 4323738974 # 정성일
+ADMIN_USER2 = 4330913045 # 신준호
 
 # 애플리케이션 시작 시 DB 초기화
 with app.app_context():
@@ -44,7 +45,7 @@ def load_logged_in_user():
     if user_id is not None:
         user = database.find_user_by_id(user_id)
         # 승인된 사용자만 g.user에 할당
-        if user and ( user['status'] == 'approved' or user['id'] == ADMIN_USER_ID):
+        if user and ( user['status'] == 'approved' or user['id'] == ADMIN_USER1 or user['id'] == ADMIN_USER2):
             g.user = user
         else:
             # 승인되지 않은 사용자가 세션에 남아있으면 세션 클리어
@@ -486,7 +487,7 @@ def strategy():
         # <<< 핵심 변경 2: form에서 여러 개의 티커를 리스트로 받도록 수정 >>>
         portfolio_tickers = request.form.getlist('tickers')
         strategy_types = request.form.getlist('strategy_type')
-        time_types = request.form.getlist('strategy_time')
+        time_str_types = request.form.getlist('strategy_time')
         start_date = request.form.get('start_date')
         end_date = request.form.get('end_date')
 
@@ -494,23 +495,38 @@ def strategy():
             return render_template('backtest_form.html', error="백테스트할 종목을 하나 이상 선택해주세요.")
         if not strategy_types:
             return render_template('backtest_form.html', error="하나 이상의 전략을 선택해주세요.")
-        if not time_types:
+        if not time_str_types:
             return render_template('backtest_form.html', error="하나 이상의 기간 배분 전략을 선택해주세요.")
         
-        result_files = quant_logic.run_multi_backtests(
+        results = quant_logic.run_multi_backtests(
             tickers=portfolio_tickers,
             strategy_types=strategy_types,
-            time_types=time_types,
+            time_str_types=time_str_types,
             start_date=start_date,
             end_date=end_date,
         )
 
-        if result_files is None:
+        # HTML로 표시할 수 있는 형태로 가공
+        if results is None:
+            return "포트폴리오 데이터 다운로드에 실패했습니다. 티커와 날짜를 다시 확인해주세요."  
+        # 결과에서 리포트 파일 이름과 요약 정보 추출
+        result_files = [item['report_file'] for item in results]
+        pf_summary = [item['summary'] for item in results]
+        time_strategies = sorted(list(set(item['time_str'] for item in results)))
+        strategies = sorted(list(set(item['strategy'] for item in results)))
+
+        # grid_data를 초기화
+        grid_data = {ttype: {} for ttype in time_strategies}
+        for item in results:
+            grid_data[item['time_str']][item['strategy']] = item['summary']
+
+
+        if results is None:
             return "포트폴리오 데이터 다운로드에 실패했습니다. 티커와 날짜를 다시 확인해주세요."
         else:
-            no_files = len(result_files)
+            no_files = len(result_files) == 0
 
-        return render_template('strategy_results.html', result_files=result_files, no_files=no_files, start_date=start_date, end_date=end_date, portfolio_tickers=portfolio_tickers )
+        return render_template('strategy_results.html', results=results, time_strategies=time_strategies, strategies=strategies, grid_data=grid_data, result_files=result_files, no_files=no_files, start_date=start_date, end_date=end_date, portfolio_tickers=portfolio_tickers )
 
     # GET 요청 시, 오늘 날짜를 미리 계산해서 전달
     now_date = datetime.now().strftime('%Y-%Y-%m-%d')

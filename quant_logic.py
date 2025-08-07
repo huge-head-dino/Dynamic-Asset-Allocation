@@ -292,7 +292,7 @@ def get_ticker_details(tickers):
 # =================================================================================
 # 자산배분 전략 비교
 # =================================================================================
-def run_multi_backtests(tickers, strategy_types, time_types, start_date, end_date):
+def run_multi_backtests(tickers, strategy_types, time_str_types, start_date, end_date):
     """
     여러 자산배분 전략을 비교하는 백테스트를 실행합니다.
     """
@@ -323,10 +323,10 @@ def run_multi_backtests(tickers, strategy_types, time_types, start_date, end_dat
     engine = custom_backtest_engine.PortOptimPy(df)
 
     for strategy in strategy_types:
-        for time_type in time_types:
-            print(f"\n--- 백테스트 실행: {strategy}, {time_type} 전략 ({start_date} ~ {end_date}) ---")
-            res = engine.run(cs_model=strategy, ts_model=time_type, cost=0.0005)
-            qs_file_name = strategy + '_' + time_type + '_report.html'  # 리포트 파일 이름
+        for time_str_type in time_str_types:
+            print(f"\n--- 백테스트 실행: {strategy}, {time_str_type} 전략 ({start_date} ~ {end_date}) ---")
+            res = engine.run(cs_model=strategy, ts_model=time_str_type, cost=0.0005)
+            qs_file_name = strategy + '_' + time_str_type + '_report.html'  # 리포트 파일 이름
             qs_file_name = os.path.join('static', qs_file_name)
 
             port_weights = res[0]
@@ -334,12 +334,26 @@ def run_multi_backtests(tickers, strategy_types, time_types, start_date, end_dat
             port_rets = res[2]
 
             # 백테스팅 결과 시각화
-            engine.performance_analytics(port_weights, port_asset_rets, port_rets, qs_file_name, qs_report=True)
+            rets_summary = engine.performance_analytics(port_weights, port_asset_rets, port_rets, qs_file_name, qs_report=True)
+            print(f"*************백테스트 결과 요약: {rets_summary}")
             # 결과를 딕셔너리에 저장
-   
-            if res is not None:
-                results.append(qs_file_name)
+            if rets_summary is not None:
+                results.append({
+                    'strategy': strategy,
+                    'time_str': time_str_type,
+                    'report_file': qs_file_name,
+                    'summary': rets_summary
+                })
+            else:
+                print(f"백테스트 결과가 없습니다: {strategy}, {time_str_type}")
+            
+            # 리포트 파일이 생성되었는지 확인
+            if os.path.exists(qs_file_name):
+                print(f"Report generated: {qs_file_name}")
+            else:
+                print(f"Report file not found: {qs_file_name}")
     
+    print(f"******** Total backtest results: {len(results)}")
     return results
 
 

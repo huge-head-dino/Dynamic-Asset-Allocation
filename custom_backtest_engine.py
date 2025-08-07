@@ -312,37 +312,35 @@ class PortOptimPy:
         #    *연산자로 하나씩 풀어서 넘긴다
         y = port_weights.T.fillna(0).to_numpy()  # shape: (num_assets, num_dates)
 
-
-
         # 자산별 투자 가중치
-        plt.figure(figsize=(12, 7))
+        # plt.figure(figsize=(12, 7))
         port_weights['Cash'] = 1 - port_weights.sum(axis=1)
         
         # plt.stackplot(port_weights.index, port_weights.T, labels=port_weights.columns)
         # 아래 코드로 교체하기
-        plt.stackplot(x, *y, labels=port_weights.columns)
-        plt.title('Portfolio Weights')
-        plt.xlabel('Date')
-        plt.ylabel('Weights')
-        plt.legend(loc='upper left')
-        plt.show()
+        # plt.stackplot(x, *y, labels=port_weights.columns)
+        # plt.title('Portfolio Weights')
+        # plt.xlabel('Date')
+        # plt.ylabel('Weights')
+        # plt.legend(loc='upper left')
+        # plt.show()
 
         # 자산별 누적 수익률
-        plt.figure(figsize=(12, 7))
-        plt.plot((1 + port_asset_rets).cumprod() - 1)
-        plt.title('Underlying Asset Performance')
-        plt.xlabel('Date')
-        plt.ylabel('Returns')
-        plt.legend(port_asset_rets.columns, loc='upper left')
-        plt.show()
+        # plt.figure(figsize=(12, 7))
+        # plt.plot((1 + port_asset_rets).cumprod() - 1)
+        # plt.title('Underlying Asset Performance')
+        # plt.xlabel('Date')
+        # plt.ylabel('Returns')
+        # plt.legend(port_asset_rets.columns, loc='upper left')
+        # plt.show()
 
         # 포트폴리오 누적 수익률
-        plt.figure(figsize=(12, 7))
-        plt.plot((1 + port_rets).cumprod() - 1)
-        plt.title('Portfolio Performance')
-        plt.xlabel('Date')
-        plt.ylabel('Returns')
-        plt.show()
+        # plt.figure(figsize=(12, 7))
+        # plt.plot((1 + port_rets).cumprod() - 1)
+        # plt.title('Portfolio Performance')
+        # plt.xlabel('Date')
+        # plt.ylabel('Returns')
+        # plt.show()
 
         # QuantStats 성과분석 리포트 작성
         # if qs_report == True:
@@ -365,8 +363,12 @@ class PortOptimPy:
                         strategy_title=port_rets.columns.tolist(),   # 리스트로 넘기면 OK
                         output=qs_file_name
                     )
-                    return                                # ← 리포트 만들고 종료
+                    
 
             # 3) Series 처리
             port_rets.name = 'Strategy'
             qs.reports.html(port_rets, output=qs_file_name)
+
+            summary = qs.stats.comp(port_rets)
+            print("**********************", summary)  # Summary 출력
+            return summary # ← 상단에 출력할 Summary 전달

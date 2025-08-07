@@ -13,6 +13,33 @@
       ~
       {{ end_date }}
     </p>
+    <div class="table-responsive">
+      <table class="table table-bordered table-hover text-center">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 10%;">시간 \ 전략</th>
+            {% for strategy in strategies %}
+              <th>{{ strategy }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for ttype in time_strategies %}
+            <tr>
+              <th scope="row">{{ ttype }}</th>
+              {% for strategy in strategies %}
+                <td>
+                  {% set summary = grid_data[ttype].get(strategy, '') %}
+                  {% if summary %}
+                    <pre class="small text-end mb-0">{{ "%.2f%%"|format(summary * 100) }}</pre>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     <hr>
 
     {% if result_files %}
