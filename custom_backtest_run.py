@@ -11,7 +11,7 @@ import os
 
 def get_etf_price_data():
     tickers = ['XLB','XLE','XLF','XLI','XLK','XLP','XLU','XLV','XLY']
-    start   = '2010-01-01'
+    start   = '2020-01-02'
     end     = pd.Timestamp.today().strftime('%Y-%m-%d')
 
     # ① 다중 티커 다운로드

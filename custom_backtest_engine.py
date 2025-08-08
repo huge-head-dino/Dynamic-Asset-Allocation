@@ -313,26 +313,26 @@ class PortOptimPy:
         y = port_weights.T.fillna(0).to_numpy()  # shape: (num_assets, num_dates)
 
         # 자산별 투자 가중치
-        # plt.figure(figsize=(12, 7))
+        plt.figure(figsize=(12, 7))
         port_weights['Cash'] = 1 - port_weights.sum(axis=1)
         
-        # plt.stackplot(port_weights.index, port_weights.T, labels=port_weights.columns)
+        plt.stackplot(port_weights.index, port_weights.T, labels=port_weights.columns)
         # 아래 코드로 교체하기
-        # plt.stackplot(x, *y, labels=port_weights.columns)
-        # plt.title('Portfolio Weights')
-        # plt.xlabel('Date')
-        # plt.ylabel('Weights')
-        # plt.legend(loc='upper left')
-        # plt.show()
+        plt.stackplot(x, *y, labels=port_weights.columns)
+        plt.title('Portfolio Weights')
+        plt.xlabel('Date')
+        plt.ylabel('Weights')
+        plt.legend(loc='upper left')
+        plt.show()
 
         # 자산별 누적 수익률
-        # plt.figure(figsize=(12, 7))
-        # plt.plot((1 + port_asset_rets).cumprod() - 1)
-        # plt.title('Underlying Asset Performance')
-        # plt.xlabel('Date')
-        # plt.ylabel('Returns')
-        # plt.legend(port_asset_rets.columns, loc='upper left')
-        # plt.show()
+        plt.figure(figsize=(12, 7))
+        plt.plot((1 + port_asset_rets).cumprod() - 1)
+        plt.title('Underlying Asset Performance')
+        plt.xlabel('Date')
+        plt.ylabel('Returns')
+        plt.legend(port_asset_rets.columns, loc='upper left')
+        plt.show()
 
         # 포트폴리오 누적 수익률
         # plt.figure(figsize=(12, 7))
