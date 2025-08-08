@@ -4,7 +4,7 @@
 
 {% block content %}
   <div class="container mt-4">
-    <h1>퀀트 분석 실행</h1>
+    <h1>포트폴리오 대상 종목 선택</h1>
     {% if error %}
       <div class="alert alert-danger mt-3" role="alert">
         {{ error }}
@@ -29,7 +29,7 @@
         </div>
       </div>
 
-      <h5 class="mt-4">가치 지표별 가중치</h5>
+      <h5 class="mt-4">가치 지표 가중치</h5>
       <p class="text-muted">
         <small>각 지표의 중요도를 설정합니다. 가중치 총합이 100이 되도록 조정하는 것을 권장합니다.</small>
       </p>
@@ -52,7 +52,7 @@
         </div>
       </div>
 
-      <h5 class="mt-4">모멘텀 기간별 가중치</h5>
+      <h5 class="mt-4">모멘텀 수익률 가중치</h5>
       <p class="text-muted">
         <small>가중치 총합이 100이 되도록 입력하는 것을 권장합니다.</small>
       </p>

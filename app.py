@@ -103,7 +103,7 @@ def kakao_callback():
     # DB에서 사용자 조회 또는 생성
     user = database.find_user_by_id(user_id)
     if user:
-        if user['status'] == 'approved' or user['id'] == ADMIN_USER_ID:
+        if user['status'] == 'approved' or user['id'] == ADMIN_USER1 or user['id'] == ADMIN_USER2:
             # 승인된 사용자는 바로 로그인
             session['user_id'] = user['id']
             return redirect(url_for('index'))
@@ -153,7 +153,7 @@ def signup():
 @app.route('/admin')
 def admin_page():
     # 관리자만 접근 가능
-    if not g.user or g.user['id'] != ADMIN_USER_ID:
+    if not g.user or g.user['id'] != ADMIN_USER1 and g.user['id'] != ADMIN_USER2:
         return "접근 권한이 없습니다.", 403
     
     pending_users = database.get_pending_applications()
@@ -163,7 +163,7 @@ def admin_page():
 # <<< 핵심 변경 5: 사용자 승인/거절 라우트 추가 >>>
 @app.route('/admin/approve/<int:user_id>', methods=['POST'])
 def approve_user(user_id):
-    if not g.user or g.user['id'] != ADMIN_USER_ID:
+    if not g.user or g.user['id'] != ADMIN_USER1 and g.user['id'] != ADMIN_USER2:
         return "접근 권한이 없습니다.", 403
     database.update_user_status(user_id, 'approved')
     return redirect(url_for('admin_page'))
@@ -171,7 +171,7 @@ def approve_user(user_id):
 
 @app.route('/admin/reject/<int:user_id>', methods=['POST'])
 def reject_user(user_id):
-    if not g.user or g.user['id'] != ADMIN_USER_ID:
+    if not g.user or g.user['id'] != ADMIN_USER1 and g.user['id'] != ADMIN_USER2:
         return "접근 권한이 없습니다.", 403
     database.update_user_status(user_id, 'rejected')
     return redirect(url_for('admin_page'))
@@ -238,7 +238,7 @@ def analysis():
             return f"오류 발생: {error_msg}. 이전 페이지로 돌아가 다시 시도해주세요."
 
         # 백테스트 그래프를 이미지 파일로 저장
-        plot_fig = results['backtest_results'].plot(title="전략 성과 비교", figsize=(12, 7))
+        plot_fig = results['backtest_results'].plot(title="Portfolio Backtest Results", figsize=(12, 7))
         # 파일명이 겹치지 않도록 타임스탬프 추가
         plot_filename = f"backtest_plot_{datetime.now().strftime('%Y%m%d%H%M%S')}.png"
         plot_filepath = os.path.join('static', plot_filename)
@@ -457,7 +457,7 @@ def custom_backtest():
         # transactions_html = transactions_df.to_html(classes='table table-sm table-striped table-hover', float_format='%.2f')
 
         # 그래프 생성
-        plot_fig = results.plot(title="커스텀 포트폴리오 vs 벤치마크", figsize=(12, 7))
+        plot_fig = results.plot(title="Custom Portfolio vs Benchmark", figsize=(12, 7))
         plot_filename = f"custom_backtest_plot_{datetime.now().strftime('%Y%m%d%H%M%S')}.png"
         plot_filepath = os.path.join('static', plot_filename)
         plot_fig.get_figure().savefig(plot_filepath)
