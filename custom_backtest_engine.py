@@ -369,6 +369,8 @@ class PortOptimPy:
             port_rets.name = 'Strategy'
             qs.reports.html(port_rets, output=qs_file_name)
 
-            summary = qs.stats.comp(port_rets)
-            print("**********************", summary)  # Summary 출력
-            return summary # ← 상단에 출력할 Summary 전달
+            cum_rets = qs.stats.comp(port_rets)
+            sharpe = qs.stats.sharpe(port_rets)
+            m_dd = qs.stats.max_drawdown(port_rets)
+            print("**********************", cum_rets)  # Summary 출력
+            return cum_rets, sharpe, m_dd  # ← 상단에 출력할 Summary 전달

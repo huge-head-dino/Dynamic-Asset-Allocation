@@ -511,15 +511,20 @@ def strategy():
             return "포트폴리오 데이터 다운로드에 실패했습니다. 티커와 날짜를 다시 확인해주세요."  
         # 결과에서 리포트 파일 이름과 요약 정보 추출
         result_files = [item['report_file'] for item in results]
-        pf_summary = [item['summary'] for item in results]
         time_strategies = sorted(list(set(item['time_str'] for item in results)))
         strategies = sorted(list(set(item['strategy'] for item in results)))
 
         # grid_data를 초기화
         grid_data = {ttype: {} for ttype in time_strategies}
         for item in results:
-            grid_data[item['time_str']][item['strategy']] = item['summary']
-
+            cagr_str = f"누적수익률: {(item['cum_rets'] * 100):.2f}%"
+            mdd_str = f"최대낙폭: {(item['m_dd'] * 100):.2f}%"
+            sharpe_val = item['sharpe'].item()
+            sharpe_str = f"샤프지수: {sharpe_val:.2f}"
+            print("***************", item['sharpe'], sharpe_str)
+            # 줄바꿈(\n) 문자로 합쳐서 하나의 셀에 들어갈 최종 문자열을 만듭니다.
+            cell_content = f"{cagr_str}\n{mdd_str}\n{sharpe_str}"
+            grid_data[item['time_str']][item['strategy']] = cell_content
 
         if results is None:
             return "포트폴리오 데이터 다운로드에 실패했습니다. 티커와 날짜를 다시 확인해주세요."

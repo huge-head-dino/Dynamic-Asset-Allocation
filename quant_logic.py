@@ -334,15 +334,17 @@ def run_multi_backtests(tickers, strategy_types, time_str_types, start_date, end
             port_rets = res[2]
 
             # 백테스팅 결과 시각화
-            rets_summary = engine.performance_analytics(port_weights, port_asset_rets, port_rets, qs_file_name, qs_report=True)
-            print(f"*************백테스트 결과 요약: {rets_summary}")
+            cum_rets, sharpe, m_dd = engine.performance_analytics(port_weights, port_asset_rets, port_rets, qs_file_name, qs_report=True)
+            print(f"*************백테스트 결과 요약: {cum_rets}")
             # 결과를 딕셔너리에 저장
-            if rets_summary is not None:
+            if cum_rets is not None:
                 results.append({
                     'strategy': strategy,
                     'time_str': time_str_type,
                     'report_file': qs_file_name,
-                    'summary': rets_summary
+                    'cum_rets': cum_rets,
+                    'sharpe': sharpe,
+                    'm_dd': m_dd
                 })
             else:
                 print(f"백테스트 결과가 없습니다: {strategy}, {time_str_type}")

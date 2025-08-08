@@ -31,7 +31,7 @@
                 <td>
                   {% set summary = grid_data[ttype].get(strategy, '') %}
                   {% if summary %}
-                    <pre class="small text-end mb-0">{{ "%.2f%%"|format(summary * 100) }}</pre>
+                    <pre class="small text-end mb-0">{{ summary }}</pre>
                   {% endif %}
                 </td>
               {% endfor %}
